@@ -30,8 +30,8 @@ const rankOrder = [
   'subphylum',
   'class',
   'subclass',
-  'suborder',
   'order',
+  'suborder',
   'family',
   'genus',
 ];

@@ -14,6 +14,13 @@ import UserNotifications
 
   override func application(
     _ application: UIApplication,
+    supportedInterfaceOrientationsFor window: UIWindow?
+  ) -> UIInterfaceOrientationMask {
+    SceneDelegate.guideSupportedInterfaceOrientations(for: window?.windowScene)
+  }
+
+  override func application(
+    _ application: UIApplication,
     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
   ) {
     super.application(
