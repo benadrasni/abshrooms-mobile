@@ -223,10 +223,6 @@ export function appleStatusEntries(body: unknown): AppleStatusEntry[] {
   return entries;
 }
 
-export function signedTransactionsFromStatus(body: unknown): string[] {
-  return appleStatusEntries(body).map((entry) => entry.signedTransactionInfo);
-}
-
 export type AppleRenewalInfo = {
   /** 0 off, 1 on. Null when the payload does not say. */
   autoRenewStatus: number | null;

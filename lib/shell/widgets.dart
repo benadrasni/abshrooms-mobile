@@ -567,30 +567,6 @@ Widget guideChromeFrame(
   );
 }
 
-/// Centers a bottom sheet as a card on a tablet. The phone sheet is unchanged.
-Widget guideSheetAlign(BuildContext context, Widget sheet) {
-  if (!GuideWindow.of(context).tablet) return sheet;
-  return LayoutBuilder(
-    builder: (context, constraints) {
-      final spare = constraints.maxWidth - 64;
-      final card = spare < 520 ? spare : 520.0;
-      final limit = constraints.maxHeight * 0.88;
-      final maxHeight = !constraints.maxHeight.isFinite
-          ? 680.0
-          : (limit < 680 ? limit : 680.0);
-      return Center(
-        child: SizedBox(
-          width: card < 1 ? constraints.maxWidth : card,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxHeight),
-            child: sheet,
-          ),
-        ),
-      );
-    },
-  );
-}
-
 bool _tabOn(int tab, int? index, bool personOn) =>
     !personOn && index != null && tab == index;
 
