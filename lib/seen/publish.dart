@@ -330,14 +330,6 @@ FindRecord? _importedSighting(String id, Map<String, dynamic> data) {
   );
 }
 
-/// Writes the ISO country onto this account's Sighting when the document
-/// has none. A missing document or a rules rejection leaves the share in
-/// place. True when the document already has a country, or the write landed.
-Future<bool> writeSightingCountry(String id, String code) async {
-  if (statCountry(code) == null || id.isEmpty) return false;
-  return writeSightingPlace(FindRecord(id: id, millis: 0, country: code));
-}
-
 /// Writes a missing country and missing coordinates onto this account's
 /// Sighting. A value already on the document stays. True when there was
 /// nothing to add, or the write landed.
@@ -395,39 +387,6 @@ Future<void> _copyPublicCountry(String id, String code) async {
   if (!snap.exists) return;
   if (statCountry(snap.data()?['country']) == code) return;
   await card.update({'country': code});
-}
-
-/// Deletes this account's Sighting documents and their JPEGs.
-/// A missing file is already gone. Any other failure stops account deletion.
-Future<void> deleteOwnedSightings(String uid) async {
-  if (uid.isEmpty) return;
-  final snap = await FirebaseFirestore.instance
-      .collection('sightings')
-      .where('uid', isEqualTo: uid)
-      .get();
-  final paths = sightingObjectPaths(uid, [
-    for (final doc in snap.docs)
-      (id: doc.id, photo: doc.data()['photo']?.toString()),
-  ]);
-  // The public card and its JPEG name the owner document, so both go
-  // before that document.
-  for (final doc in snap.docs) {
-    await FirebaseFirestore.instance
-        .collection('sightings_public')
-        .doc(doc.id)
-        .delete();
-  }
-  final storage = sightingStorage();
-  for (final path in paths) {
-    try {
-      await storage.ref(path).delete();
-    } on FirebaseException catch (error) {
-      if (error.code != 'object-not-found') rethrow;
-    }
-  }
-  for (final doc in snap.docs) {
-    await doc.reference.delete();
-  }
 }
 
 /// Whether [publishSighting] may write for this Firebase user.
