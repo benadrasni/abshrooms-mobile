@@ -55,20 +55,24 @@ class SceneDelegate: FlutterSceneDelegate {
 
   @available(iOS 27.0, *)
   override func supportedInterfaceOrientations(for windowScene: UIWindowScene) -> UIInterfaceOrientationMask {
+    Self.guideSupportedInterfaceOrientations(for: windowScene)
+  }
+
+  /// Shared by iOS 27's scene callback and iOS 15-26's app delegate callback.
+  static func guideSupportedInterfaceOrientations(for windowScene: UIWindowScene?) -> UIInterfaceOrientationMask {
     if UIDevice.current.userInterfaceIdiom == .pad {
       return .all
     }
-    if Self.guideFolds(windowScene) {
+    if guideFolds(windowScene) {
       return [.portrait, .landscapeLeft, .landscapeRight]
     }
     return .portrait
   }
 
   /// Orientation capability only. Layout follows the safe area, not this.
-  @available(iOS 27.0, *)
-  private static func guideFolds(_ windowScene: UIWindowScene) -> Bool {
+  private static func guideFolds(_ windowScene: UIWindowScene?) -> Bool {
     if folds { return true }
-    if #available(iOS 27.1, *) {
+    if #available(iOS 27.1, *), let windowScene {
       if windowScene.traitCollection.verticalBarEdge != .unspecified {
         folds = true
         return true
@@ -77,7 +81,7 @@ class SceneDelegate: FlutterSceneDelegate {
     // UIScreen.main stays the outer display when the window has moved to
     // the inner one. Either size is enough to know this hardware folds.
     if guideScreenFolds(UIScreen.main.bounds.size) ||
-        guideScreenFolds(windowScene.screen.bounds.size) {
+        (windowScene.map { guideScreenFolds($0.screen.bounds.size) } ?? false) {
       folds = true
       return true
     }

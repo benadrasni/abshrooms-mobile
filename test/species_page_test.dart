@@ -651,6 +651,36 @@ void main() {
     expect(find.widgetWithText(InkWell, 'Boletus edulis'), findsNWidgets(2));
   });
 
+  testWidgets('taxonomy places suborder between family and order', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _notebook(),
+      extra: const {
+        'taxonomy': {
+          'order': 'Boletales',
+          'suborder': 'Boletineae',
+          'family': 'Boletaceae',
+          'genus': 'Boletus',
+        },
+      },
+      size: const Size(390, 4200),
+    );
+
+    final familyY = tester
+        .getTopLeft(find.text('Family Boletaceae', findRichText: true))
+        .dy;
+    final suborderY = tester
+        .getTopLeft(find.text('Suborder Boletineae', findRichText: true))
+        .dy;
+    final orderY = tester
+        .getTopLeft(find.text('Order Boletales', findRichText: true))
+        .dy;
+    expect(familyY, lessThan(suborderY));
+    expect(suborderY, lessThan(orderY));
+  });
+
   testWidgets('Slovak taxonomy uses the rank labels', (tester) async {
     await _pump(
       tester,
