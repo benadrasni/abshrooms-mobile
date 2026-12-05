@@ -421,6 +421,47 @@ void main() {
     expect(back.latin, 'Macrolepiota procera');
   });
 
+  test('editing without the local jpeg keeps the account photo pointer', () {
+    const edited = FindRecord(
+      id: '1',
+      millis: 10,
+      updated: 20,
+      latin: 'Boletus pinophilus',
+      confirmed: true,
+      syncedUid: 'ada',
+    );
+    final kept = privateFindData(
+      edited,
+      uid: 'ada',
+      remote: const {
+        'millis': 10,
+        'updated': 10,
+        'confirmed': true,
+        'latin': 'Boletus edulis',
+        'photo': 'private/ada/1.jpg',
+      },
+    );
+    expect(kept['latin'], 'Boletus pinophilus');
+    expect(kept['photo'], 'private/ada/1.jpg');
+
+    final otherAccount = privateFindData(
+      edited,
+      uid: 'ada',
+      remote: const {'photo': 'private/other/1.jpg'},
+    );
+    expect(otherAccount.containsKey('photo'), isFalse);
+
+    final sightingPath = privateFindData(
+      edited,
+      uid: 'ada',
+      remote: const {'photo': 'sightings/ada/1.jpg'},
+    );
+    expect(sightingPath.containsKey('photo'), isFalse);
+
+    final none = privateFindData(edited, uid: 'ada', remote: const {});
+    expect(none.containsKey('photo'), isFalse);
+  });
+
   test('a find with no time and an empty id stay on the phone', () {
     final timeless = FindRecord(
       id: '1',

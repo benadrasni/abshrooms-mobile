@@ -31,8 +31,14 @@ String privatePhotoObject(String uid, String id) {
 
 /// Fields stored on `users/{uid}/finds/{id}`. The phone path stays local.
 /// A half place, a probability outside 0–1, or a long list of other names
-/// is left off so the rest of the find can still be stored.
-Map<String, dynamic> privateFindData(FindRecord find) {
+/// is left off so the rest of the find can still be stored. When [remote]
+/// already names this account's private photo for [uid], that pointer is kept
+/// so editing on a phone without the JPEG does not clear it.
+Map<String, dynamic> privateFindData(
+  FindRecord find, {
+  String? uid,
+  Map<String, dynamic>? remote,
+}) {
   final lat = find.latitude;
   final lng = find.longitude;
   final place =
@@ -47,6 +53,9 @@ Map<String, dynamic> privateFindData(FindRecord find) {
   final others = find.others.length > 11
       ? find.others.sublist(0, 11)
       : find.others;
+  final keptPhoto = uid != null && remote != null
+      ? _photoObject(uid, find.id, remote)
+      : '';
   return {
     'millis': find.millis,
     'updated': find.updated,
@@ -60,6 +69,7 @@ Map<String, dynamic> privateFindData(FindRecord find) {
     if (place) 'longitude': lng,
     if (_countryOk(find.country)) 'country': find.country,
     if (find.share != FindShare.none) 'share': find.share.name,
+    if (keptPhoto.isNotEmpty) 'photo': keptPhoto,
     if (others.isNotEmpty) 'others': [for (final name in others) name.toJson()],
   };
 }
@@ -669,7 +679,7 @@ class PrivateNotebookSync {
   }
 
   Future<bool> _upload(String uid, FindRecord find) async {
-    final data = privateFindData(find);
+    final data = privateFindData(find, uid: uid, remote: _remote[find.id]);
     final object = privatePhotoObject(uid, find.id);
     var uploadedPhoto = false;
     if (object.isNotEmpty && seenPhotoOnPhone(find.photoPath)) {
