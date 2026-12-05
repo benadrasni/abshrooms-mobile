@@ -12,6 +12,7 @@ const List<String> webPathLanguages = [
   'ar',
   'bg',
   'zh',
+  'zh_CN',
   'hr',
   'cs',
   'da',

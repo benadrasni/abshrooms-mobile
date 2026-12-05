@@ -223,7 +223,7 @@ Map<String, String> _taxonomyFile(Directory pack, String name) {
 
 String _language(String language) {
   final code = contentLanguage(language);
-  return RegExp(r'^[a-z]{2}$').hasMatch(code) ? code : 'en';
+  return RegExp(r'^[a-z]{2}(?:_[A-Z]{2})?$').hasMatch(code) ? code : 'en';
 }
 
 int _count(Object? value) {

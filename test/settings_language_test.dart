@@ -94,6 +94,59 @@ void main() {
     expect(storedGuideLanguage(null, locales: const []), isNull);
   });
 
+  test('Simplified and Traditional Chinese stay distinct', () {
+    expect(guideLanguageCode('zh'), 'zh');
+    expect(guideLanguageCode('zh_TW'), 'zh');
+    expect(guideLanguageCode('zh-TW'), 'zh');
+    expect(guideLanguageCode('zh_HK'), 'zh');
+    expect(guideLanguageCode('zh_MO'), 'zh');
+    expect(guideLanguageCode('zh-Hant'), 'zh');
+    expect(guideLanguageCode('zh_Hant_TW'), 'zh');
+    expect(guideLanguageCode('zh_CN'), 'zh_CN');
+    expect(guideLanguageCode('zh-CN'), 'zh_CN');
+    expect(guideLanguageCode('zh_SG'), 'zh_CN');
+    expect(guideLanguageCode('zh_MY'), 'zh_CN');
+    expect(guideLanguageCode('zh-Hans'), 'zh_CN');
+    expect(guideLanguageCode('zh_Hans_CN'), 'zh_CN');
+    expect(languageForDevice(const [Locale('zh')]), 'zh');
+    expect(languageForDevice(const [Locale('zh', 'TW')]), 'zh');
+    expect(languageForDevice(const [Locale('zh', 'CN')]), 'zh_CN');
+    expect(
+      languageForDevice(const [
+        Locale.fromSubtags(
+          languageCode: 'zh',
+          scriptCode: 'Hans',
+          countryCode: 'CN',
+        ),
+      ]),
+      'zh_CN',
+    );
+    expect(
+      languageForDevice(const [
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+      ]),
+      'zh',
+    );
+    expect(
+      storedGuideLanguage('zh', locales: const [Locale('zh', 'CN')]),
+      'zh',
+    );
+    expect(
+      storedGuideLanguage('zh_CN', locales: const [Locale('zh', 'TW')]),
+      'zh_CN',
+    );
+    expect(contentLanguage('zh'), 'zh');
+    expect(contentLanguage('zh_CN'), 'zh_CN');
+    expect(materialLocale('zh'), const Locale('zh', 'TW'));
+    expect(materialLocale('zh_CN'), const Locale('zh', 'CN'));
+    const simplified = Copy('zh_CN');
+    const traditional = Copy('zh');
+    expect(simplified.searchHint, '搜索名称、科名、拉丁学名');
+    expect(traditional.searchHint, '搜尋名稱、科名、拉丁學名');
+    expect(simplified.app, '这是什么蘑菇？');
+    expect(traditional.app, '這是什麼蘑菇？');
+  });
+
   test('British English keeps colour, grey, and favourite', () {
     const us = Copy('en_US');
     const gb = Copy('en_GB');

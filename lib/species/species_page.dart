@@ -1531,7 +1531,7 @@ String _seenDate(DateTime when, Copy copy, {DateTime? now}) {
       copy.bg) {
     return '${when.day}. $month$year';
   }
-  if (copy.ja || copy.zh) {
+  if (copy.ja || copy.zh || copy.zh_CN) {
     final yearCjk = when.year == today.year ? '' : '${when.year}年';
     return '$yearCjk${when.month}月${when.day}日';
   }
@@ -2232,7 +2232,7 @@ List<String> _monthsFor(String code) => switch (code) {
   'id' => monthsId,
   'ja' => monthsJa,
   'ko' => monthsKo,
-  'zh' => monthsZh,
+  'zh' || 'zh_CN' => monthsZh,
   'hi' => monthsHi,
   'he' => monthsHe,
   'fa' => monthsFa,
@@ -2244,7 +2244,7 @@ String? _sightingWhen(DateTime? when, Copy copy) {
   if (when == null) return null;
   final names = _monthsFor(copy.code);
   if (copy.hu) return '${when.year}. ${names[when.month - 1]}';
-  if (copy.ja || copy.zh) return '${when.year}年${when.month}月';
+  if (copy.ja || copy.zh || copy.zh_CN) return '${when.year}年${when.month}月';
   if (copy.ko) return '${when.year}년 ${when.month}월';
   return '${names[when.month - 1]} ${when.year}';
 }

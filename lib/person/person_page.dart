@@ -218,6 +218,7 @@ class _PersonPageState extends State<PersonPage> {
                     'ar' => copy.arabic,
                     'bg' => copy.bulgarian,
                     'zh' => copy.chinese,
+                    'zh_CN' => copy.chineseSimplified,
                     'hr' => copy.croatian,
                     'cs' => copy.czech,
                     'da' => copy.danish,
@@ -809,6 +810,12 @@ class LanguagePage extends StatelessWidget {
                   english: copy.bg ? null : copy.bulgarianInEnglish,
                   selected: selected == 'bg',
                   onTap: () => _choose(context, 'bg'),
+                ),
+                _LanguageChoice(
+                  name: copy.chineseSimplified,
+                  english: copy.zh_CN ? null : copy.chineseSimplifiedInEnglish,
+                  selected: selected == 'zh_CN',
+                  onTap: () => _choose(context, 'zh_CN'),
                 ),
                 _LanguageChoice(
                   name: copy.chinese,

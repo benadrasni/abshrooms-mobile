@@ -673,7 +673,7 @@ String seasonSpan(int? from, int? to, String language) {
     'id' => monthsId,
     'ja' => monthsJa,
     'ko' => monthsKo,
-    'zh' => monthsZh,
+    'zh' || 'zh_CN' => monthsZh,
     'hi' => monthsHi,
     'he' => monthsHe,
     'fa' => monthsFa,
