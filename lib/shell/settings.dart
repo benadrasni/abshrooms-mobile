@@ -22,6 +22,14 @@ String? guideLanguageCode(String? raw) {
     if (region == 'gb' || region == 'uk') return 'en_GB';
     return 'en_US';
   }
+  if (base == 'zh') {
+    // Mainland, Singapore, Malaysia, and Hans stay Simplified. Taiwan,
+    // Hong Kong, Macao, Hant, and a bare zh stay Traditional.
+    final rest = parts.skip(1).where((part) => part.isNotEmpty);
+    const simplified = {'cn', 'sg', 'my', 'hans'};
+    if (rest.any(simplified.contains)) return 'zh_CN';
+    return 'zh';
+  }
   final code = switch (base) {
     'nb' || 'nn' => 'no',
     'iw' => 'he',
@@ -43,11 +51,12 @@ String languageForDevice(
   String platformLocaleName = '',
 }) {
   for (final locale in locales) {
+    final bits = <String>[locale.languageCode];
+    final script = locale.scriptCode;
+    if (script != null && script.isNotEmpty) bits.add(script);
     final country = locale.countryCode;
-    final tag = country == null || country.isEmpty
-        ? locale.languageCode
-        : '${locale.languageCode}_$country';
-    final code = guideLanguageCode(tag);
+    if (country != null && country.isNotEmpty) bits.add(country);
+    final code = guideLanguageCode(bits.join('_'));
     if (code != null) return code;
   }
   final fallback = platformLocaleName.split('.').first;
@@ -107,6 +116,8 @@ Locale materialLocale(String code) {
   return switch (code) {
     'en_GB' => const Locale('en', 'GB'),
     'en_US' || 'en' => const Locale('en', 'US'),
+    'zh_CN' => const Locale('zh', 'CN'),
+    'zh' => const Locale('zh', 'TW'),
     _ => Locale(code),
   };
 }
@@ -142,6 +153,7 @@ const _supportedLanguages = {
   'ja',
   'ko',
   'zh',
+  'zh_CN',
   'hi',
   'he',
   'fa',

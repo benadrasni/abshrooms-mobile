@@ -58,6 +58,7 @@
                 <data android:pathPrefix="/ar/mushroom/" />
                 <data android:pathPrefix="/bg/mushroom/" />
                 <data android:pathPrefix="/zh/mushroom/" />
+                <data android:pathPrefix="/zh_CN/mushroom/" />
                 <data android:pathPrefix="/hr/mushroom/" />
                 <data android:pathPrefix="/cs/mushroom/" />
                 <data android:pathPrefix="/da/mushroom/" />

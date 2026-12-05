@@ -808,7 +808,7 @@ String _whenLabel(Copy copy, FindRecord find) {
       copy.bg) {
     return '${date.day}. $month';
   }
-  if (copy.ja || copy.zh) return '${date.month}月${date.day}日';
+  if (copy.ja || copy.zh || copy.zh_CN) return '${date.month}月${date.day}日';
   if (copy.ko) return '${date.month}월 ${date.day}일';
   if (copy.fr ||
       copy.es ||
