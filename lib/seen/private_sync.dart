@@ -773,39 +773,3 @@ class PrivateNotebookSync {
     return true;
   }
 }
-
-/// Removes the account notebook and its private photos.
-/// A missing row does not block account deletion.
-Future<void> deletePrivateFinds(String uid) async {
-  if (uid.isEmpty) return;
-  try {
-    final col = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection(privateFindsCollection);
-    while (true) {
-      final snap = await col.limit(400).get();
-      if (snap.docs.isEmpty) return;
-      for (final doc in snap.docs) {
-        final object = privatePhotoObject(uid, doc.id);
-        if (object.isEmpty) continue;
-        try {
-          await sightingStorage().ref(object).delete();
-        } on FirebaseException catch (error) {
-          if (error.code != 'object-not-found') rethrow;
-        }
-      }
-      final batch = FirebaseFirestore.instance.batch();
-      for (final doc in snap.docs) {
-        batch.delete(doc.reference);
-      }
-      await batch.commit();
-      if (snap.docs.length < 400) return;
-    }
-  } on FirebaseException catch (error) {
-    if (error.code == 'permission-denied' || error.code == 'not-found') {
-      return;
-    }
-    rethrow;
-  }
-}
