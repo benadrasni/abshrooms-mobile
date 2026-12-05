@@ -25,25 +25,6 @@ PushNotice noticeFromMessage(RemoteMessage message) {
   );
 }
 
-/// Removes the device token from `users/{uid}` before the account is deleted.
-///
-/// A missing document, or a rules denial while that rule is not published,
-/// does not block the deletion. The preferences copy stays, so the next
-/// signed-in account on this phone can store the same device token.
-Future<void> clearPushToken(String uid) async {
-  if (uid.isEmpty) return;
-  try {
-    await FirebaseFirestore.instance.collection('users').doc(uid).update({
-      pushTokenKey: FieldValue.delete(),
-    });
-  } on FirebaseException catch (error) {
-    if (error.code == 'not-found' || error.code == 'permission-denied') {
-      return;
-    }
-    rethrow;
-  }
-}
-
 /// Foreground notification. Open continues to the target. Close stays here.
 Future<bool> showPushDialog(BuildContext context, PushNotice notice) async {
   final copy = GuideScope.of(context).copy;

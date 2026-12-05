@@ -1,14 +1,6 @@
 {
   "indexes": [
     {
-      "collectionGroup": "sightings",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "latin", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
-      ]
-    },
-    {
       "collectionGroup": "purchase_proofs",
       "queryScope": "COLLECTION",
       "fields": [
