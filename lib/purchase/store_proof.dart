@@ -334,23 +334,6 @@ Future<void> clearPendingStoreProofs(String uid) async {
   await _writePending(next);
 }
 
-Future<void> releaseStorePurchases() async {
-  final uid = currentStoreUid();
-  if (uid == null || uid.isEmpty) return;
-  if (!storeProofAppliesLocally(uid, currentStoreUid())) return;
-  try {
-    await FirebaseFunctions.instanceFor(region: 'us-central1')
-        .httpsCallable(
-          'releaseStorePurchases',
-          options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
-        )
-        .call();
-  } catch (error) {
-    debugPrint('release purchases: $error');
-    rethrow;
-  }
-}
-
 Future<List<PendingStoreProof>> _readPending() async {
   final prefs = await SharedPreferences.getInstance();
   final raw = prefs.getString(_pendingProofs) ?? '';

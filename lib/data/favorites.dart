@@ -37,32 +37,3 @@ Future<void> writeAccountFavorite(String uid, String latin, bool on) async {
     await ref.delete();
   }
 }
-
-/// Removes every favorite before the account itself is deleted.
-///
-/// A missing collection, or a rules denial while that rule is not published,
-/// does not block the deletion.
-Future<void> deleteAccountFavorites(String uid) async {
-  if (uid.isEmpty) return;
-  try {
-    final col = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('favorites');
-    while (true) {
-      final snap = await col.limit(400).get();
-      if (snap.docs.isEmpty) return;
-      final batch = FirebaseFirestore.instance.batch();
-      for (final doc in snap.docs) {
-        batch.delete(doc.reference);
-      }
-      await batch.commit();
-      if (snap.docs.length < 400) return;
-    }
-  } on FirebaseException catch (error) {
-    if (error.code == 'permission-denied' || error.code == 'not-found') {
-      return;
-    }
-    rethrow;
-  }
-}
