@@ -27,7 +27,7 @@ String? guideLanguageCode(String? raw) {
     // Hong Kong, Macao, Hant, and a bare zh stay Traditional.
     final rest = parts.skip(1).where((part) => part.isNotEmpty);
     const simplified = {'cn', 'sg', 'my', 'hans'};
-    if (rest.any(simplified.contains)) return 'zh_CN';
+    if (rest.any(simplified.contains)) return 'zh-hans';
     return 'zh';
   }
   final code = switch (base) {
@@ -116,7 +116,7 @@ Locale materialLocale(String code) {
   return switch (code) {
     'en_GB' => const Locale('en', 'GB'),
     'en_US' || 'en' => const Locale('en', 'US'),
-    'zh_CN' => const Locale('zh', 'CN'),
+    'zh-hans' => const Locale('zh', 'CN'),
     'zh' => const Locale('zh', 'TW'),
     _ => Locale(code),
   };
@@ -153,7 +153,7 @@ const _supportedLanguages = {
   'ja',
   'ko',
   'zh',
-  'zh_CN',
+  'zh-hans',
   'hi',
   'he',
   'fa',

@@ -102,15 +102,16 @@ void main() {
     expect(guideLanguageCode('zh_MO'), 'zh');
     expect(guideLanguageCode('zh-Hant'), 'zh');
     expect(guideLanguageCode('zh_Hant_TW'), 'zh');
-    expect(guideLanguageCode('zh_CN'), 'zh_CN');
-    expect(guideLanguageCode('zh-CN'), 'zh_CN');
-    expect(guideLanguageCode('zh_SG'), 'zh_CN');
-    expect(guideLanguageCode('zh_MY'), 'zh_CN');
-    expect(guideLanguageCode('zh-Hans'), 'zh_CN');
-    expect(guideLanguageCode('zh_Hans_CN'), 'zh_CN');
+    expect(guideLanguageCode('zh_CN'), 'zh-hans');
+    expect(guideLanguageCode('zh-CN'), 'zh-hans');
+    expect(guideLanguageCode('zh_SG'), 'zh-hans');
+    expect(guideLanguageCode('zh_MY'), 'zh-hans');
+    expect(guideLanguageCode('zh-Hans'), 'zh-hans');
+    expect(guideLanguageCode('zh-hans'), 'zh-hans');
+    expect(guideLanguageCode('zh_Hans_CN'), 'zh-hans');
     expect(languageForDevice(const [Locale('zh')]), 'zh');
     expect(languageForDevice(const [Locale('zh', 'TW')]), 'zh');
-    expect(languageForDevice(const [Locale('zh', 'CN')]), 'zh_CN');
+    expect(languageForDevice(const [Locale('zh', 'CN')]), 'zh-hans');
     expect(
       languageForDevice(const [
         Locale.fromSubtags(
@@ -119,7 +120,7 @@ void main() {
           countryCode: 'CN',
         ),
       ]),
-      'zh_CN',
+      'zh-hans',
     );
     expect(
       languageForDevice(const [
@@ -133,13 +134,17 @@ void main() {
     );
     expect(
       storedGuideLanguage('zh_CN', locales: const [Locale('zh', 'TW')]),
-      'zh_CN',
+      'zh-hans',
+    );
+    expect(
+      storedGuideLanguage('zh-hans', locales: const [Locale('zh', 'TW')]),
+      'zh-hans',
     );
     expect(contentLanguage('zh'), 'zh');
-    expect(contentLanguage('zh_CN'), 'zh_CN');
+    expect(contentLanguage('zh-hans'), 'zh-hans');
     expect(materialLocale('zh'), const Locale('zh', 'TW'));
-    expect(materialLocale('zh_CN'), const Locale('zh', 'CN'));
-    const simplified = Copy('zh_CN');
+    expect(materialLocale('zh-hans'), const Locale('zh', 'CN'));
+    const simplified = Copy('zh-hans');
     const traditional = Copy('zh');
     expect(simplified.searchHint, '搜索名称、科名、拉丁学名');
     expect(traditional.searchHint, '搜尋名稱、科名、拉丁學名');
