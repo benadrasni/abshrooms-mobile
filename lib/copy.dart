@@ -9084,7 +9084,8 @@ class Copy {
     if (fr || pt) return n <= 1 ? '$n observation partagée' : '$n observations partagées';
     if (es) return n == 1 ? '1 hallazgo compartido' : '$n hallazgos compartidos';
     if (nl) return n == 1 ? '1 gedeelde waarneming' : '$n gedeelde waarnemingen';
-    if (da || code == 'no') return n == 1 ? '1 delt fund' : '$n delte fund';
+    if (da) return n == 1 ? '1 delt fund' : '$n delte fund';
+    if (code == 'no') return n == 1 ? '1 delt funn' : '$n delte funn';
     if (sv) return n == 1 ? '1 delat fynd' : '$n delade fynd';
     if (fi) return n == 1 ? '1 jaettu havainto' : '$n jaettua havaintoa';
     if (et) return n == 1 ? '1 jagatud leid' : '$n jagatud leidu';
@@ -9138,8 +9139,8 @@ class Copy {
       'bg' => 'Вашето място сред тези $people души се изчислява от споделените находки. В находките имате $line.',
       'tr' => 'Bu $people kişi arasındaki yeriniz paylaştığınız buluntulara göre hesaplanır. Gördüklerinizde $line var.',
       'id' => 'Peringkat Anda di antara $people orang ini dihitung dari temuan yang Anda bagikan. Catatan ini memiliki $line.',
-      'ja' => 'この $people 人の中での順位は、共有された記録から算出されます。このノートには $line あります。',
-      'ko' => '이 $people 명 중 내 순위는 공유한 발견 기록으로 계산됩니다. 이 노트에는 $line 있습니다.',
+      'ja' => 'この $people 人の中での順位は、共有された記録から算出されます。このノートには $lineがあります。',
+      'ko' => '이 $people 명 중 내 순위는 공유한 발견 기록으로 계산됩니다. 이 노트에는 ${line}이 있습니다.',
       'zh' => '您在這些 $people 人中的排名是根據分享的紀錄計算的。此筆記中有 $line。',
       'zh_CN' => '您在这些 $people 人中的排名是根据分享的记录计算的。此笔记中有 $line。',
       'hi' => 'इन $people लोगों में आपका स्थान आपके द्वारा साझा की गई खोजों से गिना जाता है। इस नोटबुक में $line हैं।',
@@ -9201,10 +9202,15 @@ class Copy {
           ? 'Eén vondst heeft geen locatie en staat dus in geen enkel land.'
           : '$n vondsten hebben geen locatie en staan dus in geen enkel land.';
     }
-    if (da || code == 'no') {
+    if (da) {
       return n == 1
           ? 'Et fund har intet sted og er derfor ikke i noget land.'
           : '$n fund har intet sted og er derfor ikke i noget land.';
+    }
+    if (code == 'no') {
+      return n == 1
+          ? 'Ett funn har ikke noe sted, så det er ikke i noe land.'
+          : '$n funn har ikke noe sted, så de er ikke i noe land.';
     }
     if (sv) {
       return n == 1

@@ -303,6 +303,22 @@ void main() {
     expect(sk.statistics, 'Štatistika');
   });
 
+  test('norwegian, japanese, and korean statistics strings', () {
+    final no = Copy('no');
+    expect(no.statsSharedFinds(1), '1 delt funn');
+    expect(no.statsSharedFinds(3), '3 delte funn');
+    expect(no.statsNoPlace(1), contains('funn'));
+    expect(no.statsNoPlace(1), isNot(contains('fund')));
+    expect(no.statsNoPlace(3), contains('3 funn'));
+    expect(no.statsNoPlace(3), isNot(contains('fund')));
+
+    final ja = Copy('ja');
+    expect(ja.statsPlace('5', 3), contains('3 件の共有された記録があります。'));
+
+    final ko = Copy('ko');
+    expect(ko.statsPlace('5', 3), contains('3개의 공유된 발견이 있습니다.'));
+  });
+
   testWidgets('a mushroom in the book opens, and one outside does not', (
     tester,
   ) async {
