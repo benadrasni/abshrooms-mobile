@@ -74,6 +74,56 @@ void main() {
     },
   );
 
+  test('a 403 on a family icon is skipped and a 403 on a plate fails', () async {
+    var finished = false;
+    await startOfflineDownload(
+      request: const OfflineRequest(
+        title: 'Update',
+        species: 1,
+        pending: ['families/Exidiaceae.webp', 'photos/a.webp'],
+        alreadyDone: 0,
+        totalFiles: 2,
+        markStored: true,
+        update: true,
+      ),
+      wifi: () async => true,
+      fetch: (path) async {
+        if (path.startsWith('families/')) {
+          throw HttpException('HTTP 403 for $path');
+        }
+        return [1, 2, 3];
+      },
+      onProgress: (_, _) {},
+      onFinished: () => finished = true,
+      onFailed: () => fail('download failed'),
+    );
+    await OfflineBook.idle;
+    expect(finished, isTrue);
+    expect(OfflineBook.skipped, {'families/Exidiaceae.webp'});
+    expect(OfflineBook.saved, {'photos/a.webp'});
+
+    var failed = false;
+    await startOfflineDownload(
+      request: const OfflineRequest(
+        title: 'Update',
+        species: 1,
+        pending: ['photos/missing.webp'],
+        alreadyDone: 0,
+        totalFiles: 1,
+        markStored: true,
+        update: true,
+      ),
+      wifi: () async => true,
+      fetch: (path) async => throw HttpException('HTTP 403 for $path'),
+      onProgress: (_, _) {},
+      onFinished: () => fail('finished'),
+      onFailed: () => failed = true,
+    );
+    await OfflineBook.idle;
+    expect(failed, isTrue);
+    expect(OfflineBook.saved.contains('photos/missing.webp'), isFalse);
+  });
+
   test('a missing plate fails the book and a pause can resume', () async {
     var failed = false;
     await startOfflineDownload(
