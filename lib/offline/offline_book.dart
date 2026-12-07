@@ -302,15 +302,7 @@ Future<void> _run({
           onProgress(done, total);
           continue;
         }
-        List<int>? bytes;
-        try {
-          bytes = await read(relative);
-        } on HttpException {
-          // A missing family icon on this bucket is HTTP 403, not 404.
-          // That must not stop the rest of the book.
-          if (!offlineOptional(relative)) rethrow;
-          bytes = null;
-        }
+        final bytes = await read(relative);
         if (!OfflineBook.owns(generation)) return;
         if (bytes == null) {
           if (offlineOptional(relative)) {
@@ -462,8 +454,16 @@ List<String> _existingOfflineFiles(String folder, List<String> files) {
   ];
 }
 
-Future<List<int>?> _http(HttpClient client, String relative) async {
-  final uri = Uri.parse(storageRoot).resolve(relative);
+Future<List<int>?> _http(HttpClient client, String relative) =>
+    fetchOfflineHttp(client, relative);
+
+@visibleForTesting
+Future<List<int>?> fetchOfflineHttp(
+  HttpClient client,
+  String relative, {
+  String root = storageRoot,
+}) async {
+  final uri = Uri.parse(root).resolve(relative);
   final request = await client.getUrl(uri);
   final response = await request.close().timeout(const Duration(minutes: 2));
   // This bucket answers 403 for an object that is not public. A family

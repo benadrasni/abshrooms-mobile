@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whats_that_mushroom/data/catalog_pack.dart';
+import 'package:whats_that_mushroom/data/curated_lists.dart';
 import 'package:whats_that_mushroom/data/models.dart';
 import 'package:whats_that_mushroom/data/repository.dart';
 import 'package:whats_that_mushroom/offline/offline_book.dart';
@@ -505,6 +506,97 @@ void main() {
     expect(OfflineBook.remoteBytes, 40);
     await OfflineBook.watchRemoteCatalog();
     expect(OfflineBook.remoteRevision, 'rev-b');
+  });
+
+  test('an old offline pack with zh_CN files still serves zh-hans text', () async {
+    final files = {
+      catalogManifestPath: utf8.encode(
+        jsonEncode({
+          'revision': 'rev-old',
+          'speciesCount': 1,
+          'bytes': 20,
+          'languages': ['en', 'zh_CN'],
+          'files': [
+            'catalog/manifest.json',
+            'catalog/species.json',
+            'catalog/synonyms.json',
+            'catalog/lists.json',
+            'catalog/translations/en.json',
+            'catalog/translations/zh_CN.json',
+            'catalog/taxonomy/en.json',
+            'catalog/taxonomy/zh_CN.json',
+          ],
+        }),
+      ),
+      'catalog/species.json': utf8.encode(
+        jsonEncode({
+          'Boletus edulis': {
+            'id': 1,
+            'name': 'Boletus edulis',
+            'hymenium': 'tubes',
+            'taxonomy': {
+              'family': 'Boletaceae',
+              'genus': 'Boletus',
+              'order': 'Boletales',
+            },
+          },
+        }),
+      ),
+      'catalog/synonyms.json': utf8.encode(jsonEncode({})),
+      'catalog/lists.json': utf8.encode(
+        jsonEncode([
+          {
+            'id': 'choice',
+            'type': 'species',
+            'locales': ['zh_CN'],
+            'titles': {'en': 'Choice', 'zh_CN': '极佳食用菌'},
+            'descriptions': {'en': 'Edible.', 'zh_CN': '食用菌。'},
+          },
+        ]),
+      ),
+      'catalog/translations/en.json': utf8.encode(
+        jsonEncode({
+          'Boletus edulis': {'description': 'English bolete.'},
+        }),
+      ),
+      'catalog/translations/zh_CN.json': utf8.encode(
+        jsonEncode({
+          'Boletus edulis': {
+            'label': '美味牛肝菌',
+            'description': '大型外生菌根菌。',
+          },
+        }),
+      ),
+      'catalog/taxonomy/en.json': utf8.encode(
+        jsonEncode({
+          'Boletaceae': {'vernacular': 'boletes'},
+        }),
+      ),
+      'catalog/taxonomy/zh_CN.json': utf8.encode(
+        jsonEncode({
+          'Boletaceae': {'vernacular': '牛肝菌科'},
+        }),
+      ),
+    };
+    for (final entry in files.entries) {
+      final file = File('${directory.path}/offline/${entry.key}');
+      file.parent.createSync(recursive: true);
+      file.writeAsBytesSync(entry.value);
+    }
+
+    final catalog = readPackedCatalog(
+      directory.path,
+      'zh-hans',
+      revision: 'rev-old',
+    )!;
+    expect(catalog.local['Boletus edulis']?.label, '美味牛肝菌');
+    expect(catalog.local['Boletus edulis']?.description, '大型外生菌根菌。');
+    expect(catalog.taxa['Boletaceae'], '牛肝菌科');
+
+    final lists = readPackedLists(directory.path, revision: 'rev-old')!;
+    final selected = selectCuratedLists(lists.documents, 'zh-hans');
+    expect(selected, hasLength(1));
+    expect(localizedListText(selected.first.titles, 'zh-hans'), '极佳食用菌');
   });
 }
 

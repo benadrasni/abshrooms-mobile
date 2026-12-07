@@ -1,4 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:whats_that_mushroom/data/repository.dart';
+import 'package:whats_that_mushroom/shell/push.dart';
 import 'package:whats_that_mushroom/shell/push_message.dart';
 
 void main() {
@@ -123,5 +126,87 @@ void main() {
       PushNotice.fromData({'title': '  ', 'action': 'list'}).title,
       isNull,
     );
+  });
+
+  test('zh-hans leaves legacy notifications-zh_CN once and remembers topic', () async {
+    String? stored;
+    final left = <String>[];
+    final joined = <String>[];
+    final push = GuidePush(
+      navigatorKey: GlobalKey<NavigatorState>(),
+      catalog: CatalogRepository(),
+      language: 'zh-hans',
+      readStoredTopic: () async => stored,
+      writeStoredTopic: (topic) async => stored = topic,
+      unsubscribeTopic: (topic) async => left.add(topic),
+      subscribeTopic: (topic) async => joined.add(topic),
+    );
+
+    await push.setLanguage('zh-hans');
+    expect(left, ['notifications-zh_CN']);
+    expect(joined, ['notifications-zh-hans']);
+    expect(stored, 'notifications-zh-hans');
+
+    // A fresh session with the stored topic does not unsubscribe zh_CN again.
+    left.clear();
+    joined.clear();
+    final restarted = GuidePush(
+      navigatorKey: GlobalKey<NavigatorState>(),
+      catalog: CatalogRepository(),
+      language: 'zh-hans',
+      readStoredTopic: () async => stored,
+      writeStoredTopic: (topic) async => stored = topic,
+      unsubscribeTopic: (topic) async => left.add(topic),
+      subscribeTopic: (topic) async => joined.add(topic),
+    );
+    await restarted.setLanguage('zh-hans');
+    expect(left, isEmpty);
+    expect(joined, ['notifications-zh-hans']);
+
+    // Switching language across restarts leaves the stored previous topic.
+    left.clear();
+    joined.clear();
+    final switched = GuidePush(
+      navigatorKey: GlobalKey<NavigatorState>(),
+      catalog: CatalogRepository(),
+      language: 'sk',
+      readStoredTopic: () async => stored,
+      writeStoredTopic: (topic) async => stored = topic,
+      unsubscribeTopic: (topic) async => left.add(topic),
+      subscribeTopic: (topic) async => joined.add(topic),
+    );
+    await switched.setLanguage('sk');
+    expect(left, ['notifications-zh-hans']);
+    expect(joined, ['notifications-sk']);
+    expect(stored, 'notifications-sk');
+  });
+
+  test('failed legacy unsubscribe retries on next launch', () async {
+    String? stored;
+    final left = <String>[];
+    var failOnce = true;
+    GuidePush makePush() => GuidePush(
+      navigatorKey: GlobalKey<NavigatorState>(),
+      catalog: CatalogRepository(),
+      language: 'zh-hans',
+      readStoredTopic: () async => stored,
+      writeStoredTopic: (topic) async => stored = topic,
+      unsubscribeTopic: (topic) async {
+        left.add(topic);
+        if (failOnce) {
+          failOnce = false;
+          throw StateError('offline');
+        }
+      },
+      subscribeTopic: (_) async {},
+    );
+
+    await makePush().setLanguage('zh-hans');
+    expect(left, ['notifications-zh_CN']);
+    expect(stored, isNull);
+
+    await makePush().setLanguage('zh-hans');
+    expect(left, ['notifications-zh_CN', 'notifications-zh_CN']);
+    expect(stored, 'notifications-zh-hans');
   });
 }

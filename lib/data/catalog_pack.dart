@@ -125,7 +125,14 @@ Catalog? readPackedCatalog(
   if (species.length != manifest.speciesCount) return null;
   final local = code == 'en'
       ? english
-      : _objectFile(pack, 'translations/$code.json');
+      : _objectFile(pack, 'translations/$code.json') ??
+            (code == 'zh-hans'
+                ? _objectFile(pack, 'translations/zh_CN.json')
+                : null);
+  final taxa =
+      _taxonomyFile(pack, 'taxonomy/$code.json') ??
+      (code == 'zh-hans' ? _taxonomyFile(pack, 'taxonomy/zh_CN.json') : null) ??
+      const {};
   return buildCatalog(
     language: code,
     speciesDocs: [
@@ -134,7 +141,7 @@ Catalog? readPackedCatalog(
     local: local ?? const {},
     english: english,
     synonyms: synonyms,
-    taxa: _taxonomyFile(pack, 'taxonomy/$code.json'),
+    taxa: taxa,
   );
 }
 
@@ -205,9 +212,9 @@ Map<String, Map<String, dynamic>>? _objectFile(Directory pack, String name) {
   return out;
 }
 
-Map<String, String> _taxonomyFile(Directory pack, String name) {
+Map<String, String>? _taxonomyFile(Directory pack, String name) {
   final file = File('${pack.path}/$name');
-  if (!file.existsSync()) return const {};
+  if (!file.existsSync()) return null;
   final decoded = jsonDecode(file.readAsStringSync());
   if (decoded is! Map) throw const FormatException('catalog taxonomy');
   final out = <String, String>{};

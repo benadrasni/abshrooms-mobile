@@ -90,6 +90,7 @@
                 <data android:pathPrefix="/tr/mushroom/" />
                 <data android:pathPrefix="/uk/mushroom/" />
                 <data android:pathPrefix="/en/mushroom/" />
+                <data android:pathPrefix="/zh_CN/mushroom/" />
             </intent-filter>
         </activity>
         <meta-data

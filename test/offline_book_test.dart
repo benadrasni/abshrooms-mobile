@@ -75,6 +75,30 @@ void main() {
   );
 
   test('a 403 on a family icon is skipped and a 403 on a plate fails', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) {
+      if (request.uri.path == '/families/Exidiaceae.webp' ||
+          request.uri.path == '/photos/missing.webp') {
+        request.response.statusCode = HttpStatus.forbidden;
+        request.response.close();
+        return;
+      }
+      if (request.uri.path == '/families/Boletaceae.webp') {
+        request.response.statusCode = HttpStatus.serviceUnavailable;
+        request.response.close();
+        return;
+      }
+      request.response.statusCode = HttpStatus.ok;
+      request.response.add([1, 2, 3]);
+      request.response.close();
+    });
+    final client = HttpClient();
+    final root = 'http://127.0.0.1:${server.port}/';
+    addTearDown(() async {
+      client.close(force: true);
+      await server.close(force: true);
+    });
+
     var finished = false;
     await startOfflineDownload(
       request: const OfflineRequest(
@@ -87,12 +111,7 @@ void main() {
         update: true,
       ),
       wifi: () async => true,
-      fetch: (path) async {
-        if (path.startsWith('families/')) {
-          throw HttpException('HTTP 403 for $path');
-        }
-        return [1, 2, 3];
-      },
+      fetch: (path) => fetchOfflineHttp(client, path, root: root),
       onProgress: (_, _) {},
       onFinished: () => finished = true,
       onFailed: () => fail('download failed'),
@@ -114,7 +133,7 @@ void main() {
         update: true,
       ),
       wifi: () async => true,
-      fetch: (path) async => throw HttpException('HTTP 403 for $path'),
+      fetch: (path) => fetchOfflineHttp(client, path, root: root),
       onProgress: (_, _) {},
       onFinished: () => fail('finished'),
       onFailed: () => failed = true,
@@ -122,6 +141,27 @@ void main() {
     await OfflineBook.idle;
     expect(failed, isTrue);
     expect(OfflineBook.saved.contains('photos/missing.webp'), isFalse);
+
+    var serverFailed = false;
+    await startOfflineDownload(
+      request: const OfflineRequest(
+        title: 'Update',
+        species: 1,
+        pending: ['families/Boletaceae.webp'],
+        alreadyDone: 0,
+        totalFiles: 1,
+        markStored: true,
+        update: true,
+      ),
+      wifi: () async => true,
+      fetch: (path) => fetchOfflineHttp(client, path, root: root),
+      onProgress: (_, _) {},
+      onFinished: () => fail('finished'),
+      onFailed: () => serverFailed = true,
+    );
+    await OfflineBook.idle;
+    expect(serverFailed, isTrue);
+    expect(OfflineBook.skipped.contains('families/Boletaceae.webp'), isFalse);
   });
 
   test('a missing plate fails the book and a pause can resume', () async {

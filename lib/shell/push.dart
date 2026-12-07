@@ -108,11 +108,23 @@ class GuidePush {
   final GlobalKey<NavigatorState> navigatorKey;
   final CatalogRepository catalog;
   String language;
+  @visibleForTesting
+  final Future<void> Function(String topic)? subscribeTopic;
+  @visibleForTesting
+  final Future<void> Function(String topic)? unsubscribeTopic;
+  @visibleForTesting
+  final Future<String?> Function()? readStoredTopic;
+  @visibleForTesting
+  final Future<void> Function(String topic)? writeStoredTopic;
 
   GuidePush({
     required this.navigatorKey,
     required this.catalog,
     required this.language,
+    this.subscribeTopic,
+    this.unsubscribeTopic,
+    this.readStoredTopic,
+    this.writeStoredTopic,
   });
 
   StreamSubscription<String>? _refresh;
@@ -187,18 +199,57 @@ class GuidePush {
     final topic = 'notifications-$next';
     if (_topic == topic) return;
     final generation = ++_topicGeneration;
-    final previous = _topic;
-    if (previous != null && previous != topic) {
+    final previous = _topic ?? await _loadStoredTopic();
+    if (_disposed || generation != _topicGeneration) return;
+    final leave = <String>{
+      if (previous != null && previous != topic) previous,
+      if (previous == null && next == 'zh-hans') legacySimplifiedChineseTopic,
+    };
+    var leftAll = true;
+    for (final oldTopic in leave) {
       try {
-        await FirebaseMessaging.instance.unsubscribeFromTopic(previous);
+        await (unsubscribeTopic ??
+            FirebaseMessaging.instance.unsubscribeFromTopic)(oldTopic);
       } catch (error) {
+        leftAll = false;
         debugPrint('push topic: $error');
       }
+      if (_disposed || generation != _topicGeneration) return;
     }
-    if (_disposed || generation != _topicGeneration) return;
     try {
-      await FirebaseMessaging.instance.subscribeToTopic(topic);
-      if (!_disposed && generation == _topicGeneration) _topic = topic;
+      await (subscribeTopic ?? FirebaseMessaging.instance.subscribeToTopic)(
+        topic,
+      );
+      if (!_disposed && generation == _topicGeneration) {
+        _topic = topic;
+        if (leftAll) await _saveStoredTopic(topic);
+      }
+    } catch (error) {
+      debugPrint('push topic: $error');
+    }
+  }
+
+  Future<String?> _loadStoredTopic() async {
+    try {
+      final read = readStoredTopic;
+      if (read != null) return await read();
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(pushTopicKey);
+    } catch (error) {
+      debugPrint('push topic: $error');
+      return null;
+    }
+  }
+
+  Future<void> _saveStoredTopic(String topic) async {
+    try {
+      final write = writeStoredTopic;
+      if (write != null) {
+        await write(topic);
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(pushTopicKey, topic);
     } catch (error) {
       debugPrint('push topic: $error');
     }

@@ -35,6 +35,12 @@ void main() {
       )),
       name,
     );
+    expect(
+      mushroomNameFromSharedUrl(Uri.parse(
+        'https://whatsthatmushroom.app/zh_CN/mushroom/Boletus%20edulis/',
+      )),
+      name,
+    );
   });
 
   test('other pages and hosts stay in the browser', () {
@@ -81,6 +87,7 @@ void main() {
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(manifest.contains('android:pathPrefix="/mushroom/"'), isTrue);
     expect(manifest.contains('android:pathPrefix="/en/mushroom/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix="/zh_CN/mushroom/"'), isTrue);
     expect(
       RegExp(
         'android:name="flutter_deeplinking_enabled"'

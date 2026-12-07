@@ -11,6 +11,12 @@ const pushName = 'name';
 /// Shared preferences key and the `users/{uid}` field.
 const pushTokenKey = 'token';
 
+/// Shared preferences key for the last subscribed language topic.
+const pushTopicKey = 'push_topic';
+
+/// Legacy Simplified Chinese topic used before the switch to `zh-hans`.
+const legacySimplifiedChineseTopic = 'notifications-zh_CN';
+
 final _datedListPath = RegExp(r'^lists_custom/\d{4}-\d{2}-\d{2}(/list)?$');
 
 /// A new-mushrooms notification opens New in the book.

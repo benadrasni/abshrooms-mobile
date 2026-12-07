@@ -83,5 +83,5 @@ String? mushroomNameFromSharedUrl(Uri uri) {
 }
 
 bool _sharedLinkLanguage(String code) {
-  return code == 'en' || webPathLanguages.contains(code);
+  return code == 'en' || code == 'zh_CN' || webPathLanguages.contains(code);
 }

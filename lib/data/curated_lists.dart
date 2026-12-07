@@ -177,7 +177,8 @@ String localizedListText(
   String language, {
   String fallback = '',
 }) {
-  final own = texts[contentLanguage(language).toLowerCase()];
+  final code = contentLanguage(language).toLowerCase();
+  final own = texts[code] ?? (code == 'zh-hans' ? texts['zh_cn'] : null);
   if (own != null && own.trim().isNotEmpty) return own.trim();
   final english = texts['en'];
   if (english != null && english.trim().isNotEmpty) return english.trim();
@@ -196,7 +197,10 @@ List<CuratedListDoc> selectCuratedLists(
   final code = contentLanguage(language).toLowerCase();
   return [
     for (final list in lists)
-      if (list.locales.contains(code) || list.locales.contains('*')) list,
+      if (list.locales.contains(code) ||
+          (code == 'zh-hans' && list.locales.contains('zh_cn')) ||
+          list.locales.contains('*'))
+        list,
   ];
 }
 
