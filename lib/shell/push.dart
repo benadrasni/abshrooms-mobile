@@ -131,6 +131,7 @@ class GuidePush {
   StreamSubscription<RemoteMessage>? _foreground;
   StreamSubscription<RemoteMessage>? _opened;
   String? _topic;
+  final _pendingLeaves = <String>{};
   String? _token;
   var _started = false;
   var _disposed = false;
@@ -197,23 +198,31 @@ class GuidePush {
     final next = contentLanguage(code.trim().isEmpty ? 'en' : code.trim());
     language = next;
     final topic = 'notifications-$next';
-    if (_topic == topic) return;
+    if (_topic == topic && _pendingLeaves.isEmpty) return;
     final generation = ++_topicGeneration;
-    final previous = _topic ?? await _loadStoredTopic();
+    final loaded = _topic == null ? await _loadStoredTopic() : null;
     if (_disposed || generation != _topicGeneration) return;
-    final leave = <String>{
-      if (previous != null && previous != topic) previous,
-      if (previous == null && next == 'zh-hans') legacySimplifiedChineseTopic,
-    };
-    var leftAll = true;
-    for (final oldTopic in leave) {
+    final previous = _topic ?? loaded;
+    if (previous != null && previous != topic) {
+      _pendingLeaves.add(previous);
+    }
+    if (previous == null && next == 'zh-hans') {
+      _pendingLeaves.add(legacySimplifiedChineseTopic);
+    }
+    _pendingLeaves.remove(topic);
+    for (final oldTopic in _pendingLeaves.toList()) {
       try {
         await (unsubscribeTopic ??
             FirebaseMessaging.instance.unsubscribeFromTopic)(oldTopic);
+        _pendingLeaves.remove(oldTopic);
       } catch (error) {
-        leftAll = false;
         debugPrint('push topic: $error');
       }
+      if (_disposed || generation != _topicGeneration) return;
+    }
+    if (_pendingLeaves.isNotEmpty) {
+      final pending = _pendingLeaves.first;
+      if (loaded != pending) await _saveStoredTopic(pending);
       if (_disposed || generation != _topicGeneration) return;
     }
     try {
@@ -222,7 +231,7 @@ class GuidePush {
       );
       if (!_disposed && generation == _topicGeneration) {
         _topic = topic;
-        if (leftAll) await _saveStoredTopic(topic);
+        if (_pendingLeaves.isEmpty) await _saveStoredTopic(topic);
       }
     } catch (error) {
       debugPrint('push topic: $error');

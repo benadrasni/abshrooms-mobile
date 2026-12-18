@@ -203,10 +203,86 @@ void main() {
 
     await makePush().setLanguage('zh-hans');
     expect(left, ['notifications-zh_CN']);
-    expect(stored, isNull);
+    expect(stored, 'notifications-zh_CN');
 
     await makePush().setLanguage('zh-hans');
     expect(left, ['notifications-zh_CN', 'notifications-zh_CN']);
     expect(stored, 'notifications-zh-hans');
   });
+
+  test(
+    'failed legacy unsubscribe retries when language changes in same session',
+    () async {
+      String? stored;
+      final left = <String>[];
+      final joined = <String>[];
+      var failOnce = true;
+      final push = GuidePush(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        catalog: CatalogRepository(),
+        language: 'zh-hans',
+        readStoredTopic: () async => stored,
+        writeStoredTopic: (topic) async => stored = topic,
+        unsubscribeTopic: (topic) async {
+          left.add(topic);
+          if (failOnce) {
+            failOnce = false;
+            throw StateError('offline');
+          }
+        },
+        subscribeTopic: (topic) async => joined.add(topic),
+      );
+
+      await push.setLanguage('zh-hans');
+      expect(left, ['notifications-zh_CN']);
+      expect(joined, ['notifications-zh-hans']);
+      expect(stored, 'notifications-zh_CN');
+
+      left.clear();
+      joined.clear();
+      await push.setLanguage('en');
+      expect(left, ['notifications-zh_CN', 'notifications-zh-hans']);
+      expect(joined, ['notifications-en']);
+      expect(stored, 'notifications-en');
+    },
+  );
+
+  test(
+    'failed legacy unsubscribe retries on next launch after language changes',
+    () async {
+      String? stored;
+      final left = <String>[];
+      final joined = <String>[];
+      var offline = true;
+      GuidePush makePush(String language) => GuidePush(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        catalog: CatalogRepository(),
+        language: language,
+        readStoredTopic: () async => stored,
+        writeStoredTopic: (topic) async => stored = topic,
+        unsubscribeTopic: (topic) async {
+          left.add(topic);
+          if (offline) throw StateError('offline');
+        },
+        subscribeTopic: (topic) async {
+          if (offline) throw StateError('offline');
+          joined.add(topic);
+        },
+      );
+
+      final first = makePush('zh-hans');
+      await first.setLanguage('zh-hans');
+      await first.setLanguage('en');
+      expect(left, ['notifications-zh_CN', 'notifications-zh_CN']);
+      expect(joined, isEmpty);
+      expect(stored, 'notifications-zh_CN');
+
+      offline = false;
+      left.clear();
+      await makePush('en').setLanguage('en');
+      expect(left, ['notifications-zh_CN']);
+      expect(joined, ['notifications-en']);
+      expect(stored, 'notifications-en');
+    },
+  );
 }
