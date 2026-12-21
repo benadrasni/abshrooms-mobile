@@ -358,6 +358,41 @@ void main() {
     );
   });
 
+  testWidgets('a Latin host in the habitat is a link', (tester) async {
+    await _pump(
+      tester,
+      _notebook(),
+      text: const {
+        'description': 'It grows with field eryngo (Eryngium campestre).',
+        'habitat': 'With silver birch (Betula pendula) and downy birch (Betula pubescens), and other Prunus trees.',
+      },
+      sightings: (_) async => const [],
+      size: const Size(800, 4000),
+    );
+
+    final habitat = find.byKey(const Key('guide-habitat-copy'));
+    expect(habitat, findsOneWidget);
+    expect(
+      find.descendant(of: habitat, matching: find.byType(GestureDetector)),
+      findsNWidgets(3),
+    );
+    expect(find.text('Betula pendula'), findsOneWidget);
+    expect(find.text('Betula'), findsOneWidget);
+    expect(
+      find.textContaining('pubescens', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Prunus'), findsOneWidget);
+    expect(find.textContaining('trees', findRichText: true), findsOneWidget);
+
+    final lede = find.byKey(const Key('guide-description-copy'));
+    expect(
+      find.descendant(of: lede, matching: find.byType(GestureDetector)),
+      findsOneWidget,
+    );
+    expect(find.text('Eryngium campestre'), findsOneWidget);
+  });
+
   testWidgets('a lookalike in the book opens that species', (tester) async {
     await _pump(
       tester,

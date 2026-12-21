@@ -22,6 +22,7 @@ import 'package:whats_that_mushroom/shell/theme.dart';
 import 'package:whats_that_mushroom/seen/species_sightings.dart';
 import 'package:whats_that_mushroom/shell/widgets.dart';
 import 'package:whats_that_mushroom/species/lookalikes.dart';
+import 'package:whats_that_mushroom/species/plant_hosts.dart';
 import 'package:whats_that_mushroom/species/seen_photo.dart';
 
 void openSpecies(
@@ -251,7 +252,11 @@ class _SpeciesPageState extends State<SpeciesPage> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Text(text.description!, style: GuideType.body(colors)),
+            child: _HostBody(
+              text: text.description!,
+              languageCode: catalog.language,
+              textKey: const Key('guide-description-copy'),
+            ),
           ),
         ),
       if ((text.notes ?? '').isNotEmpty)
@@ -309,9 +314,14 @@ class _SpeciesPageState extends State<SpeciesPage> {
         SliverToBoxAdapter(
           child: _section(
             copy.habitat,
-            text.habitat!,
+            '',
             colors,
             key: _sectionKey('habitat'),
+            child: _HostBody(
+              text: text.habitat!,
+              languageCode: catalog.language,
+              textKey: const Key('guide-habitat-copy'),
+            ),
           ),
         ),
       if ((text.confusion ?? '').isNotEmpty)
@@ -1839,6 +1849,61 @@ Widget _section(
         Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 4), child: shown),
     ],
   );
+}
+
+class _HostBody extends StatelessWidget {
+  final String text;
+  final String languageCode;
+  final Key textKey;
+
+  const _HostBody({
+    required this.text,
+    required this.languageCode,
+    required this.textKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = GuideColors.of(context);
+    final pieces = hostPieces(text, languageCode);
+    final linked = pieces.any((piece) => piece.url != null);
+    if (!linked) {
+      return Text(text, key: textKey, style: GuideType.body(colors));
+    }
+    return Text.rich(
+      key: textKey,
+      TextSpan(
+        style: GuideType.body(colors),
+        children: [
+          for (final piece in pieces)
+            if (piece.url == null)
+              TextSpan(text: piece.text)
+            else
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: Semantics(
+                  button: true,
+                  link: true,
+                  child: GestureDetector(
+                    onTap: () => _open(piece.url!),
+                    child: Text(
+                      piece.text,
+                      textDirection: TextDirection.ltr,
+                      style: GuideType.latin(colors, size: 16.5).copyWith(
+                        color: colors.body,
+                        height: 1.4,
+                        decoration: TextDecoration.underline,
+                        decorationColor: colors.moss,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
 }
 
 class _LookalikeBody extends StatelessWidget {
