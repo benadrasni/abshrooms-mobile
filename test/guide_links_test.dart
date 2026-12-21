@@ -11,7 +11,67 @@ void main() {
     for (final lang in languages) {
       final uri = Uri.parse(webMushroomUrl(name, lang));
       expect(mushroomNameFromSharedUrl(uri), name, reason: lang);
+      expect(genusNameFromSharedUrl(uri), isNull, reason: lang);
+      expect(familyNameFromSharedUrl(uri), isNull, reason: lang);
     }
+  });
+
+  test('a shared genus url round-trips to the genus', () {
+    const genus = 'Boletus';
+    final languages = <String>['en', ...webPathLanguages];
+    for (final lang in languages) {
+      final uri = Uri.parse(webGenusUrl(genus, lang));
+      expect(genusNameFromSharedUrl(uri), genus, reason: lang);
+      expect(mushroomNameFromSharedUrl(uri), isNull, reason: lang);
+      expect(familyNameFromSharedUrl(uri), isNull, reason: lang);
+    }
+    expect(
+      genusNameFromSharedUrl(
+        Uri.parse('https://abshrooms-a9d4c.web.app/genus/Boletus/?lang=de'),
+      ),
+      genus,
+    );
+    expect(
+      genusNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/en/genus/Boletus/'),
+      ),
+      genus,
+    );
+    expect(
+      genusNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/zh_CN/genus/Boletus/'),
+      ),
+      genus,
+    );
+  });
+
+  test('a shared family url round-trips to the family', () {
+    const family = 'Boletaceae';
+    final languages = <String>['en', ...webPathLanguages];
+    for (final lang in languages) {
+      final uri = Uri.parse(webFamilyUrl(family, lang));
+      expect(familyNameFromSharedUrl(uri), family, reason: lang);
+      expect(mushroomNameFromSharedUrl(uri), isNull, reason: lang);
+      expect(genusNameFromSharedUrl(uri), isNull, reason: lang);
+    }
+    expect(
+      familyNameFromSharedUrl(
+        Uri.parse('https://abshrooms-a9d4c.web.app/family/Boletaceae/?lang=de'),
+      ),
+      family,
+    );
+    expect(
+      familyNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/en/family/Boletaceae/'),
+      ),
+      family,
+    );
+    expect(
+      familyNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/zh_CN/family/Boletaceae/'),
+      ),
+      family,
+    );
   });
 
   test('a hybrid name keeps its multiplication sign', () {
@@ -24,21 +84,27 @@ void main() {
 
   test('the firebase host and a query language still open the species', () {
     expect(
-      mushroomNameFromSharedUrl(Uri.parse(
-        'https://abshrooms-a9d4c.web.app/mushroom/Boletus%20edulis/?lang=de',
-      )),
+      mushroomNameFromSharedUrl(
+        Uri.parse(
+          'https://abshrooms-a9d4c.web.app/mushroom/Boletus%20edulis/?lang=de',
+        ),
+      ),
       name,
     );
     expect(
-      mushroomNameFromSharedUrl(Uri.parse(
-        'https://whatsthatmushroom.app/en/mushroom/Boletus%20edulis/',
-      )),
+      mushroomNameFromSharedUrl(
+        Uri.parse(
+          'https://whatsthatmushroom.app/en/mushroom/Boletus%20edulis/',
+        ),
+      ),
       name,
     );
     expect(
-      mushroomNameFromSharedUrl(Uri.parse(
-        'https://whatsthatmushroom.app/zh_CN/mushroom/Boletus%20edulis/',
-      )),
+      mushroomNameFromSharedUrl(
+        Uri.parse(
+          'https://whatsthatmushroom.app/zh_CN/mushroom/Boletus%20edulis/',
+        ),
+      ),
       name,
     );
   });
@@ -51,12 +117,58 @@ void main() {
       isNull,
     );
     expect(
+      genusNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/mushroom/Boletus%20edulis/'),
+      ),
+      isNull,
+    );
+    expect(
+      familyNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/genus/Boletus/'),
+      ),
+      isNull,
+    );
+    expect(
       mushroomNameFromSharedUrl(Uri.parse('https://whatsthatmushroom.app/sk/')),
       isNull,
     );
     expect(
       mushroomNameFromSharedUrl(
         Uri.parse('https://whatsthatmushroom.app/mushroom/'),
+      ),
+      isNull,
+    );
+    expect(
+      genusNameFromSharedUrl(Uri.parse('https://whatsthatmushroom.app/genus/')),
+      isNull,
+    );
+    expect(
+      genusNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/sk/genus/'),
+      ),
+      isNull,
+    );
+    expect(
+      genusNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/genera/'),
+      ),
+      isNull,
+    );
+    expect(
+      familyNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/family/'),
+      ),
+      isNull,
+    );
+    expect(
+      familyNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/sk/family/'),
+      ),
+      isNull,
+    );
+    expect(
+      familyNameFromSharedUrl(
+        Uri.parse('https://whatsthatmushroom.app/families/'),
       ),
       isNull,
     );
@@ -82,12 +194,18 @@ void main() {
     );
   });
 
-  test('android claims every indexed species path', () {
-    final manifest =
-        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+  test('android claims every indexed species, genus, and family path', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
     expect(manifest.contains('android:pathPrefix="/mushroom/"'), isTrue);
     expect(manifest.contains('android:pathPrefix="/en/mushroom/"'), isTrue);
     expect(manifest.contains('android:pathPrefix="/zh_CN/mushroom/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix="/genus/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix="/en/genus/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix="/zh_CN/genus/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix="/family/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix="/en/family/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix="/zh_CN/family/"'), isTrue);
     expect(
       RegExp(
         'android:name="flutter_deeplinking_enabled"'
@@ -104,6 +222,16 @@ void main() {
     for (final lang in webPathLanguages) {
       expect(
         manifest.contains('android:pathPrefix="/$lang/mushroom/"'),
+        isTrue,
+        reason: lang,
+      );
+      expect(
+        manifest.contains('android:pathPrefix="/$lang/genus/"'),
+        isTrue,
+        reason: lang,
+      );
+      expect(
+        manifest.contains('android:pathPrefix="/$lang/family/"'),
         isTrue,
         reason: lang,
       );

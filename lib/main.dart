@@ -15,6 +15,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:whats_that_mushroom/ads/ad_consent.dart';
 import 'package:whats_that_mushroom/ads/ad_units.dart';
+import 'package:whats_that_mushroom/book/taxon_page.dart';
 import 'package:whats_that_mushroom/copy.dart';
 import 'package:whats_that_mushroom/data/adopt.dart';
 import 'package:whats_that_mushroom/data/notebook.dart';
@@ -273,6 +274,28 @@ class StartupRetry extends StatelessWidget {
   }
 }
 
+class _SharedOpen {
+  final String? mushroom;
+  final String? genus;
+  final String? family;
+
+  const _SharedOpen.mushroom(this.mushroom) : genus = null, family = null;
+
+  const _SharedOpen.genus(this.genus) : mushroom = null, family = null;
+
+  const _SharedOpen.family(this.family) : mushroom = null, genus = null;
+}
+
+_SharedOpen? _sharedOpen(Uri uri) {
+  final mushroom = mushroomNameFromSharedUrl(uri);
+  if (mushroom != null) return _SharedOpen.mushroom(mushroom);
+  final genus = genusNameFromSharedUrl(uri);
+  if (genus != null) return _SharedOpen.genus(genus);
+  final family = familyNameFromSharedUrl(uri);
+  if (family != null) return _SharedOpen.family(family);
+  return null;
+}
+
 class GuideApp extends StatefulWidget {
   final GuideSettings settings;
   final Notebook notebook;
@@ -301,7 +324,7 @@ class _GuideAppState extends State<GuideApp> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
   late final GuidePush _push;
   StreamSubscription<Uri>? _sharedLinks;
-  String? _pendingSharedMushroom;
+  _SharedOpen? _pendingShared;
   String? _openedSharedLink;
   DateTime? _openedSharedAt;
   var _sharedLinkFrames = 0;
@@ -415,9 +438,9 @@ class _GuideAppState extends State<GuideApp> with WidgetsBindingObserver {
     setState(() => _versionPrompt = VersionPrompt.none);
   }
 
-  /// A shared encyclopedia URL opens that species. Cold start is the initial
-  /// link. A link opened while the guide is already running arrives on the
-  /// stream. The same URL twice in a moment is one open.
+  /// A shared encyclopedia URL opens that species, genus, or family. Cold
+  /// start is the initial link. A link opened while the guide is already
+  /// running arrives on the stream. The same URL twice in a moment is one open.
   void _listenForSharedLinks() {
     final links = AppLinks();
     _sharedLinks = links.uriLinkStream.listen(
@@ -439,8 +462,8 @@ class _GuideAppState extends State<GuideApp> with WidgetsBindingObserver {
   }
 
   void _onSharedLink(Uri uri) {
-    final name = mushroomNameFromSharedUrl(uri);
-    if (name == null) return;
+    final open = _sharedOpen(uri);
+    if (open == null) return;
     final key = uri.toString();
     final now = DateTime.now();
     if (_openedSharedLink == key &&
@@ -452,41 +475,75 @@ class _GuideAppState extends State<GuideApp> with WidgetsBindingObserver {
     _openedSharedAt = now;
     final context = _navigatorKey.currentContext;
     if (!mounted || context == null) {
-      _pendingSharedMushroom = name;
+      _pendingShared = open;
       _sharedLinkFrames = 0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _openPendingSharedMushroom();
+        _openPendingShared();
       });
       return;
     }
-    _openSharedMushroom(context, name);
+    _openShared(context, open);
   }
 
-  void _openPendingSharedMushroom() {
-    final name = _pendingSharedMushroom;
+  void _openPendingShared() {
+    final open = _pendingShared;
     final context = _navigatorKey.currentContext;
-    if (name == null) return;
+    if (open == null) return;
     if (context == null) {
       if (_sharedLinkFrames >= 8) {
-        _pendingSharedMushroom = null;
+        _pendingShared = null;
         _sharedLinkFrames = 0;
         return;
       }
       _sharedLinkFrames++;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _openPendingSharedMushroom();
+        _openPendingShared();
       });
       return;
     }
-    _pendingSharedMushroom = null;
+    _pendingShared = null;
     _sharedLinkFrames = 0;
-    _openSharedMushroom(context, name);
+    _openShared(context, open);
   }
 
-  void _openSharedMushroom(BuildContext context, String name) {
-    openSpecies(context, name, source: GuideMushroomSource.link);
+  void _openShared(BuildContext context, _SharedOpen open) {
+    final mushroom = open.mushroom;
+    if (mushroom != null) {
+      openSpecies(context, mushroom, source: GuideMushroomSource.link);
+      return;
+    }
+    final genus = open.genus;
+    if (genus != null) {
+      _openSharedTaxon(context, 'genus', genus);
+      return;
+    }
+    final family = open.family;
+    if (family != null) _openSharedTaxon(context, 'family', family);
+  }
+
+  /// A shared genus or family URL. The list opens when the book has that
+  /// taxon. The spelling is the catalog's, so a lower-case URL still matches.
+  void _openSharedTaxon(BuildContext context, String kind, String name) {
+    final known = _catalogTaxonName(kind, name);
+    if (known == null) return;
+    Navigator.of(context).push(
+      guideRoute(
+        guideTaxonScreen(kind),
+        (_) => TaxonPage(kind: kind, name: known),
+      ),
+    );
+  }
+
+  String? _catalogTaxonName(String kind, String name) {
+    final catalog = widget.catalog.data;
+    if (catalog == null) return name;
+    final wanted = name.toLowerCase();
+    for (final known in catalog.namesOf(kind)) {
+      if (known.toLowerCase() == wanted) return known;
+    }
+    return null;
   }
 
   void _syncAnalytics() {

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:whats_that_mushroom/book/list_chrome.dart';
 import 'package:whats_that_mushroom/camera/open_camera.dart';
 import 'package:whats_that_mushroom/copy.dart';
 import 'package:whats_that_mushroom/data/models.dart';
 import 'package:whats_that_mushroom/shell/guide_analytics.dart';
+import 'package:whats_that_mushroom/shell/guide_links.dart';
 import 'package:whats_that_mushroom/shell/scope.dart';
 import 'package:whats_that_mushroom/shell/theme.dart';
 import 'package:whats_that_mushroom/shell/widgets.dart';
@@ -116,15 +120,30 @@ class _TaxonPageState extends State<TaxonPage> {
                       child: (_) => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontFamily: GuideType.display,
-                              fontWeight: FontWeight.w500,
-                              fontSize: 28,
-                              height: 1.1,
-                              color: colors.ink,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: TextStyle(
+                                    fontFamily: GuideType.display,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 28,
+                                    height: 1.1,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                              ),
+                              if (widget.name.trim().isNotEmpty) ...[
+                                const SizedBox(width: 12),
+                                _TitleShare(
+                                  key: const Key('guide-list-share'),
+                                  label: copy.share,
+                                  onPressed: () => unawaited(_share(title)),
+                                ),
+                              ],
+                            ],
                           ),
                           if (showLatin)
                             Text(
@@ -174,6 +193,19 @@ class _TaxonPageState extends State<TaxonPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _share(String title) async {
+    final name = widget.name.trim();
+    if (name.isEmpty) return;
+    final copy = GuideScope.of(context).copy;
+    final url = widget.kind == 'family'
+        ? webFamilyUrl(name, copy.code)
+        : webGenusUrl(name, copy.code);
+    final shown = title.trim();
+    await SharePlus.instance.share(
+      ShareParams(text: url, subject: shown.isEmpty ? name : shown),
     );
   }
 
@@ -282,6 +314,35 @@ class _TaxonPageState extends State<TaxonPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TitleShare extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
+
+  const _TitleShare({super.key, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = GuideColors.of(context);
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: colors.cream,
+        shape: CircleBorder(side: BorderSide(color: colors.rule)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(Icons.ios_share, size: 20, color: colors.ink),
+          ),
         ),
       ),
     );

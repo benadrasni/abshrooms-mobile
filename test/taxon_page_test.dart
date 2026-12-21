@@ -44,6 +44,15 @@ void main() {
 
     expect(find.text('fly agaric family'), findsOneWidget);
     expect(find.text('Amanitaceae'), findsOneWidget);
+    final titleBox = tester.getRect(find.text('fly agaric family'));
+    final shareBox = tester.getRect(find.byKey(const Key('guide-list-share')));
+    expect(shareBox.center.dy, closeTo(titleBox.center.dy, 8));
+    expect(shareBox.left, greaterThan(titleBox.right));
+    expect(
+      shareBox.top,
+      lessThan(tester.getTopLeft(find.text('Amanitaceae')).dy),
+    );
+    expect(find.byTooltip('Share'), findsOneWidget);
     expect(find.text('Mushrooms in this family.'), findsNothing);
     expect(find.byType(AppBar), findsNothing);
     expect(find.byType(SpeciesRow), findsNothing);
@@ -85,6 +94,11 @@ void main() {
 
     expect(find.text('Species in this genus.'), findsNothing);
     expect(find.text('Boletus'), findsOneWidget);
+    final titleBox = tester.getRect(find.text('Boletus'));
+    final shareBox = tester.getRect(find.byKey(const Key('guide-list-share')));
+    expect(shareBox.center.dy, closeTo(titleBox.center.dy, 8));
+    expect(shareBox.left, greaterThan(titleBox.right));
+    expect(find.byTooltip('Share'), findsOneWidget);
     expect(find.text('Boletus edulis'), findsOneWidget);
     expect(find.text('Photos'), findsOneWidget);
     expect(find.text('Back'), findsOneWidget);
