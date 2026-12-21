@@ -12,13 +12,8 @@ void main() {
       'https://whatsthatflower.com/plant/Betula%20pendula/',
     );
     expect(
-      piece(birch, 'Betula')!.url,
-      'https://whatsthatflower.com/genus/Betula/',
-    );
-    expect(birch.map((item) => item.text).join(), contains(' pubescens'));
-    expect(
-      birch.any((item) => item.url?.contains('Betula%20pubescens') ?? false),
-      isFalse,
+      piece(birch, 'Betula pubescens')!.url,
+      'https://whatsthatflower.com/plant/Betula%20pubescens/',
     );
 
     final slovak = hostPieces('Betula pendula a Betula pubescens', 'sk');
@@ -27,8 +22,8 @@ void main() {
       'https://whatsthatflower.com/sk/plant/Betula%20pendula/',
     );
     expect(
-      piece(slovak, 'Betula')!.url,
-      'https://whatsthatflower.com/sk/genus/Betula/',
+      piece(slovak, 'Betula pubescens')!.url,
+      'https://whatsthatflower.com/sk/plant/Betula%20pubescens/',
     );
 
     final arabic = hostPieces('Betula pendula', 'ar');

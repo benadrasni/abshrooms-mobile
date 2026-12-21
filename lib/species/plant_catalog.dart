@@ -1,6 +1,6 @@
 // Accepted names from the What's that flower catalog.
 // A mushroom page links a Latin host to the species page when the name is here,
-// and to the genus page when only the genus is. Snapshot 2026-12-21, 1830 species.
+// and to the genus page when only the genus is. Snapshot 2026-12-21, 1832 species.
 // Same list as web/src/plantCatalog.mjs.
 const Set<String> plantSpecies = {
   'Abies alba',
@@ -208,6 +208,7 @@ const Set<String> plantSpecies = {
   'Betonica officinalis',
   'Betula nigra',
   'Betula pendula',
+  'Betula pubescens',
   'Bidens aristosa',
   'Bidens frondosa',
   'Bidens pilosa',
@@ -495,6 +496,7 @@ const Set<String> plantSpecies = {
   'Daucus carota',
   'Davallia canariensis',
   'Davidia involucrata',
+  'Delonix regia',
   'Delphinium ajacis',
   'Delphinium consolida',
   'Delphinium elatum',
