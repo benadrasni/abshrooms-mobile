@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:whats_that_mushroom/data/models.dart';
@@ -372,25 +373,50 @@ void main() {
 
     final habitat = find.byKey(const Key('guide-habitat-copy'));
     expect(habitat, findsOneWidget);
-    expect(
-      find.descendant(of: habitat, matching: find.byType(GestureDetector)),
-      findsNWidgets(3),
+    expect(_linkCount(tester, const Key('guide-habitat-copy')), 3);
+    final body = GuideType.body(GuideColors.light);
+    final hostLink = _linkSpan(
+      tester,
+      const Key('guide-habitat-copy'),
+      'Betula pendula',
     );
-    expect(find.text('Betula pendula'), findsOneWidget);
-    expect(find.text('Betula'), findsOneWidget);
+    expect(hostLink.style?.fontSize, body.fontSize);
+    expect(hostLink.style?.fontFamily, body.fontFamily);
+    expect(hostLink.style?.height, body.height);
+    expect(hostLink.style?.fontStyle, body.fontStyle);
     expect(
       find.textContaining('pubescens', findRichText: true),
       findsOneWidget,
     );
-    expect(find.text('Prunus'), findsOneWidget);
+    expect(find.textContaining('Prunus', findRichText: true), findsOneWidget);
     expect(find.textContaining('trees', findRichText: true), findsOneWidget);
-
-    final lede = find.byKey(const Key('guide-description-copy'));
+    expect(_linkCount(tester, const Key('guide-description-copy')), 1);
     expect(
-      find.descendant(of: lede, matching: find.byType(GestureDetector)),
-      findsOneWidget,
+      _linkSpan(
+        tester,
+        const Key('guide-description-copy'),
+        'Eryngium campestre',
+      ).text,
+      contains('Eryngium campestre'),
     );
-    expect(find.text('Eryngium campestre'), findsOneWidget);
+  });
+
+  testWidgets('a larger system font does not enlarge a link a second time', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _notebook(),
+      textScaler: const TextScaler.linear(1.3),
+      text: const {'habitat': 'With silver birch (Betula pendula) in woods.'},
+      sightings: (_) async => const [],
+      size: const Size(800, 2400),
+    );
+
+    final key = const Key('guide-habitat-copy');
+    final plain = _spanHeight(tester, key, 'With');
+    final link = _spanHeight(tester, key, 'Betula pendula');
+    expect((link - plain).abs(), lessThan(1));
   });
 
   testWidgets('a lookalike in the book opens that species', (tester) async {
@@ -420,22 +446,22 @@ void main() {
       size: const Size(800, 4000),
     );
 
-    final copy = find.byKey(const Key('guide-lookalikes-copy'));
-    expect(copy, findsOneWidget);
-    expect(
-      find.descendant(of: copy, matching: find.byType(GestureDetector)),
-      findsNWidgets(2),
-    );
-    expect(find.text('Amanita citrina'), findsOneWidget);
-    expect(find.text('Amanita citrina var. alba'), findsNothing);
+    const copyKey = Key('guide-lookalikes-copy');
+    expect(find.byKey(copyKey), findsOneWidget);
+    expect(_linkCount(tester, copyKey), 2);
+    final citrina = _linkSpan(tester, copyKey, 'Amanita citrina');
+    expect(citrina.text, isNot(contains('var. alba')));
     expect(
       find.textContaining('var. alba', findRichText: true),
       findsOneWidget,
     );
-
-    final link = find.text('Tylopilus felleus');
-    await tester.ensureVisible(link);
-    await tester.tap(link);
+    final body = GuideType.body(GuideColors.light);
+    final linkStyle = _linkSpan(tester, copyKey, 'Tylopilus felleus').style;
+    expect(linkStyle?.fontSize, body.fontSize);
+    expect(linkStyle?.fontFamily, body.fontFamily);
+    expect(linkStyle?.height, body.height);
+    expect(linkStyle?.fontStyle, body.fontStyle);
+    await _tapSpan(tester, copyKey, 'Tylopilus felleus');
     await tester.pumpAndSettle();
 
     expect(find.text('bitter bolete'), findsOneWidget);
@@ -969,6 +995,7 @@ Future<void> _pump(
   Map<String, Map<String, dynamic>> moreLocal = const {},
   Future<List<SpeciesSighting>> Function(String latin)? sightings,
   Size size = const Size(800, 1600),
+  TextScaler? textScaler,
   bool Function()? isSignedIn,
   Future<void> Function()? onSignIn,
   Future<void> Function(String latin, bool on)? onFavorite,
@@ -1016,6 +1043,14 @@ Future<void> _pump(
       child: MaterialApp(
         theme: guideTheme(Brightness.light),
         locale: Locale(language),
+        builder: textScaler == null
+            ? null
+            : (context, child) {
+                return MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                  child: child ?? const SizedBox.shrink(),
+                );
+              },
         localizationsDelegates: const [
           DefaultMaterialLocalizations.delegate,
           DefaultWidgetsLocalizations.delegate,
@@ -1046,6 +1081,63 @@ BorderSide _asideBorder(WidgetTester tester, Key key) {
   final decoration =
       tester.widget<DecoratedBox>(find.byKey(key)).decoration as BoxDecoration;
   return (decoration.border! as BorderDirectional).start;
+}
+
+InlineSpan _paragraph(WidgetTester tester, Key key) {
+  final text = tester.widget<Text>(find.byKey(key));
+  return text.textSpan ?? TextSpan(text: text.data);
+}
+
+int _linkCount(WidgetTester tester, Key key) {
+  var count = 0;
+  _paragraph(tester, key).visitChildren((span) {
+    if (span is TextSpan && span.recognizer != null) count++;
+    return true;
+  });
+  return count;
+}
+
+TextSpan _linkSpan(WidgetTester tester, Key key, String label) {
+  TextSpan? found;
+  _paragraph(tester, key).visitChildren((span) {
+    if (span is TextSpan &&
+        span.recognizer != null &&
+        (span.text?.contains(label) ?? false)) {
+      found = span;
+    }
+    return true;
+  });
+  expect(found, isNotNull, reason: label);
+  return found!;
+}
+
+double _spanHeight(WidgetTester tester, Key key, String label) {
+  final render = tester.renderObject<RenderParagraph>(find.byKey(key));
+  final plain = render.text.toPlainText();
+  final start = plain.indexOf(label);
+  expect(start, greaterThanOrEqualTo(0), reason: label);
+  final boxes = render.getBoxesForSelection(
+    TextSelection(baseOffset: start, extentOffset: start + label.length),
+  );
+  expect(boxes, isNotEmpty, reason: label);
+  return boxes.first.toRect().height;
+}
+
+Future<void> _tapSpan(WidgetTester tester, Key key, String label) async {
+  final finder = find.byKey(key);
+  await tester.ensureVisible(finder);
+  final render = tester.renderObject<RenderParagraph>(finder);
+  final plain = render.text.toPlainText();
+  final start = plain.indexOf(label);
+  expect(start, greaterThanOrEqualTo(0), reason: label);
+  final box = render
+      .getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: start + label.length),
+      )
+      .first
+      .toRect();
+  final topLeft = render.localToGlobal(box.topLeft);
+  await tester.tapAt(topLeft + Offset(box.width / 2, box.height / 2));
 }
 
 Future<void> _save(WidgetTester tester) async {

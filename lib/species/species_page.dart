@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:country_picker/country_picker.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1870,38 +1871,15 @@ class _HostBody extends StatelessWidget {
     if (!linked) {
       return Text(text, key: textKey, style: GuideType.body(colors));
     }
-    return Text.rich(
-      key: textKey,
-      TextSpan(
-        style: GuideType.body(colors),
-        children: [
-          for (final piece in pieces)
-            if (piece.url == null)
-              TextSpan(text: piece.text)
-            else
-              WidgetSpan(
-                alignment: PlaceholderAlignment.baseline,
-                baseline: TextBaseline.alphabetic,
-                child: Semantics(
-                  button: true,
-                  link: true,
-                  child: GestureDetector(
-                    onTap: () => _open(piece.url!),
-                    child: Text(
-                      piece.text,
-                      textDirection: TextDirection.ltr,
-                      style: GuideType.latin(colors, size: 16.5).copyWith(
-                        color: colors.body,
-                        height: 1.4,
-                        decoration: TextDecoration.underline,
-                        decorationColor: colors.moss,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-        ],
-      ),
+    return _LinkedCopy(
+      textKey: textKey,
+      runs: [
+        for (final piece in pieces)
+          _Run(
+            piece.text,
+            onTap: piece.url == null ? null : () => _open(piece.url!),
+          ),
+      ],
     );
   }
 }
@@ -1929,37 +1907,85 @@ class _LookalikeBody extends StatelessWidget {
         style: GuideType.body(colors),
       );
     }
-    return Text.rich(
-      key: const Key('guide-lookalikes-copy'),
-      TextSpan(
-        style: GuideType.body(colors),
-        children: [
-          for (final piece in pieces)
-            if (piece.latin == null)
-              TextSpan(text: piece.text)
-            else
-              WidgetSpan(
-                alignment: PlaceholderAlignment.baseline,
-                baseline: TextBaseline.alphabetic,
-                child: Semantics(
-                  button: true,
-                  child: GestureDetector(
-                    onTap: () => openSpecies(
-                      context,
-                      piece.latin!,
-                      source: GuideMushroomSource.lookalike,
-                    ),
-                    child: Text(
-                      piece.text,
-                      style: GuideType.latin(colors, size: 16.5).copyWith(
-                        color: colors.body,
-                        height: 1.4,
-                        decoration: TextDecoration.underline,
-                        decorationColor: colors.moss,
-                      ),
-                    ),
+    return _LinkedCopy(
+      textKey: const Key('guide-lookalikes-copy'),
+      runs: [
+        for (final piece in pieces)
+          _Run(
+            piece.text,
+            onTap: piece.latin == null
+                ? null
+                : () => openSpecies(
+                    context,
+                    piece.latin!,
+                    source: GuideMushroomSource.lookalike,
                   ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Run {
+  final String text;
+  final VoidCallback? onTap;
+
+  const _Run(this.text, {this.onTap});
+}
+
+/// One paragraph. A link is a span of that paragraph, so the system font
+/// scale is applied once, the same as the words around it.
+class _LinkedCopy extends StatefulWidget {
+  final Key textKey;
+  final List<_Run> runs;
+
+  const _LinkedCopy({required this.textKey, required this.runs});
+
+  @override
+  State<_LinkedCopy> createState() => _LinkedCopyState();
+}
+
+class _LinkedCopyState extends State<_LinkedCopy> {
+  final List<TapGestureRecognizer> _recognizers = [];
+
+  @override
+  void dispose() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    super.dispose();
+  }
+
+  TapGestureRecognizer _recognizer(int index, VoidCallback onTap) {
+    if (_recognizers.length <= index) {
+      _recognizers.add(TapGestureRecognizer());
+    }
+    final recognizer = _recognizers[index];
+    recognizer.onTap = onTap;
+    return recognizer;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = GuideColors.of(context);
+    final body = GuideType.body(colors);
+    var link = 0;
+    return Text.rich(
+      key: widget.textKey,
+      TextSpan(
+        style: body,
+        children: [
+          for (final run in widget.runs)
+            if (run.onTap == null)
+              TextSpan(text: run.text)
+            else
+              TextSpan(
+                text: '\u2066${run.text}\u2069',
+                style: body.copyWith(
+                  decoration: TextDecoration.underline,
+                  decorationColor: colors.moss,
                 ),
+                recognizer: _recognizer(link++, run.onTap!),
               ),
         ],
       ),
