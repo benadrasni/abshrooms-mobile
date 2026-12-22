@@ -523,27 +523,15 @@ class _GuideAppState extends State<GuideApp> with WidgetsBindingObserver {
     if (family != null) _openSharedTaxon(context, 'family', family);
   }
 
-  /// A shared genus or family URL. The list opens when the book has that
-  /// taxon. The spelling is the catalog's, so a lower-case URL still matches.
+  /// A shared genus or family URL. [TaxonPage] resolves the catalog spelling
+  /// once the catalog is loaded, or shows an error when the taxon is missing.
   void _openSharedTaxon(BuildContext context, String kind, String name) {
-    final known = _catalogTaxonName(kind, name);
-    if (known == null) return;
     Navigator.of(context).push(
       guideRoute(
         guideTaxonScreen(kind),
-        (_) => TaxonPage(kind: kind, name: known),
+        (_) => TaxonPage(kind: kind, name: name),
       ),
     );
-  }
-
-  String? _catalogTaxonName(String kind, String name) {
-    final catalog = widget.catalog.data;
-    if (catalog == null) return name;
-    final wanted = name.toLowerCase();
-    for (final known in catalog.namesOf(kind)) {
-      if (known.toLowerCase() == wanted) return known;
-    }
-    return null;
   }
 
   void _syncAnalytics() {

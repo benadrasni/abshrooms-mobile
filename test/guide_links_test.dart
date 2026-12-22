@@ -197,15 +197,22 @@ void main() {
   test('android claims every indexed species, genus, and family path', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();
-    expect(manifest.contains('android:pathPrefix="/mushroom/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/en/mushroom/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/zh_CN/mushroom/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/genus/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/en/genus/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/zh_CN/genus/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/family/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/en/family/"'), isTrue);
-    expect(manifest.contains('android:pathPrefix="/zh_CN/family/"'), isTrue);
+    expect(manifest.contains('android:pathPrefix='), isFalse);
+    expect(manifest.contains('android:pathPattern="/mushroom/..*"'), isTrue);
+    expect(manifest.contains('android:pathPattern="/en/mushroom/..*"'), isTrue);
+    expect(
+      manifest.contains('android:pathPattern="/zh_CN/mushroom/..*"'),
+      isTrue,
+    );
+    expect(manifest.contains('android:pathPattern="/genus/..*"'), isTrue);
+    expect(manifest.contains('android:pathPattern="/en/genus/..*"'), isTrue);
+    expect(manifest.contains('android:pathPattern="/zh_CN/genus/..*"'), isTrue);
+    expect(manifest.contains('android:pathPattern="/family/..*"'), isTrue);
+    expect(manifest.contains('android:pathPattern="/en/family/..*"'), isTrue);
+    expect(
+      manifest.contains('android:pathPattern="/zh_CN/family/..*"'),
+      isTrue,
+    );
     expect(
       RegExp(
         'android:name="flutter_deeplinking_enabled"'
@@ -221,17 +228,17 @@ void main() {
     );
     for (final lang in webPathLanguages) {
       expect(
-        manifest.contains('android:pathPrefix="/$lang/mushroom/"'),
+        manifest.contains('android:pathPattern="/$lang/mushroom/..*"'),
         isTrue,
         reason: lang,
       );
       expect(
-        manifest.contains('android:pathPrefix="/$lang/genus/"'),
+        manifest.contains('android:pathPattern="/$lang/genus/..*"'),
         isTrue,
         reason: lang,
       );
       expect(
-        manifest.contains('android:pathPrefix="/$lang/family/"'),
+        manifest.contains('android:pathPattern="/$lang/family/..*"'),
         isTrue,
         reason: lang,
       );

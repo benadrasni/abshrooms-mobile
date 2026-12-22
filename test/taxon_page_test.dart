@@ -46,6 +46,8 @@ void main() {
     expect(find.text('Amanitaceae'), findsOneWidget);
     final titleBox = tester.getRect(find.text('fly agaric family'));
     final shareBox = tester.getRect(find.byKey(const Key('guide-list-share')));
+    expect(shareBox.width, greaterThanOrEqualTo(48));
+    expect(shareBox.height, greaterThanOrEqualTo(48));
     expect(shareBox.center.dy, closeTo(titleBox.center.dy, 8));
     expect(shareBox.left, greaterThan(titleBox.right));
     expect(
@@ -148,6 +150,64 @@ void main() {
     );
     expect(find.byType(SpeciesCell), findsNWidgets(2));
     expect(find.text('Mushrooms in this family.'), findsNothing);
+  });
+
+  testWidgets('a lowercase taxon name resolves after the catalog loads', (
+    tester,
+  ) async {
+    final month = DateTime.now().month;
+    final catalog = _catalog(month: month, other: month == 12 ? 1 : month + 1);
+    final repository = CatalogRepository()..loading = true;
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Widget buildApp() => GuideScope(
+      catalog: repository,
+      notebook: Notebook(),
+      settings: GuideSettings(),
+      reload: () async {},
+      selectTab: (_) {},
+      child: MaterialApp(
+        theme: guideTheme(Brightness.light),
+        locale: const Locale('en'),
+        localizationsDelegates: const [
+          DefaultMaterialLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        home: const TaxonPage(kind: 'family', name: 'amanitaceae'),
+      ),
+    );
+
+    await tester.pumpWidget(buildApp());
+    expect(find.byType(SpeciesCell), findsNothing);
+
+    repository
+      ..data = catalog
+      ..loading = false;
+    await tester.pumpWidget(buildApp());
+
+    expect(find.text('fly agaric family'), findsOneWidget);
+    expect(find.text('Amanitaceae'), findsOneWidget);
+    expect(find.byType(SpeciesCell), findsNWidgets(2));
+  });
+
+  testWidgets('a taxon missing from the catalog shows an error instead of 0', (
+    tester,
+  ) async {
+    final month = DateTime.now().month;
+    await _pump(
+      tester,
+      _catalog(month: month, other: month == 12 ? 1 : month + 1),
+      Notebook(),
+      const TaxonPage(kind: 'genus', name: 'NoSuchGenus'),
+    );
+
+    expect(find.text('Back'), findsOneWidget);
+    expect(find.byKey(const Key('guide-list-share')), findsNothing);
+    expect(find.byType(SpeciesCell), findsNothing);
+    expect(find.text('The catalog could not be loaded.'), findsOneWidget);
   });
 }
 

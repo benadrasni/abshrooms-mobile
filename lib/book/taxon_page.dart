@@ -55,7 +55,8 @@ class _TaxonPageState extends State<TaxonPage> {
     final back = widget.backLabel?.trim();
     final backLabel = back == null || back.isEmpty ? copy.back : back;
     final catalog = scope.catalog.data;
-    if (catalog == null) {
+    final canonical = catalog?.taxonName(widget.kind, widget.name);
+    if (catalog == null || canonical == null) {
       return Scaffold(
         backgroundColor: colors.paper,
         body: SafeArea(
@@ -63,23 +64,33 @@ class _TaxonPageState extends State<TaxonPage> {
             children: [
               _BackButton(label: backLabel),
               Expanded(
-                child: CatalogMessage(
-                  copy: copy,
-                  error: scope.catalog.error,
-                  onRetry: scope.reload,
-                ),
+                child: catalog == null
+                    ? CatalogMessage(
+                        copy: copy,
+                        error: scope.catalog.error,
+                        onRetry: scope.reload,
+                      )
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            copy.catalogError,
+                            textAlign: TextAlign.center,
+                            style: GuideType.body(colors),
+                          ),
+                        ),
+                      ),
               ),
             ],
           ),
         ),
       );
     }
-    final title = catalog.taxonTitle(widget.name);
+    final title = catalog.taxonTitle(canonical);
     final showLatin =
-        widget.name.isNotEmpty &&
-        widget.name.toLowerCase() != title.toLowerCase();
+        canonical.isNotEmpty && canonical.toLowerCase() != title.toLowerCase();
     final month = DateTime.now().month;
-    final rows = catalog.speciesIn(widget.kind, widget.name);
+    final rows = catalog.speciesIn(widget.kind, canonical);
     int byName(Species a, Species b) =>
         catalog.compareTitles(catalog.heading(a), catalog.heading(b));
     final now = [
@@ -135,19 +146,20 @@ class _TaxonPageState extends State<TaxonPage> {
                                   ),
                                 ),
                               ),
-                              if (widget.name.trim().isNotEmpty) ...[
+                              if (canonical.isNotEmpty) ...[
                                 const SizedBox(width: 12),
                                 _TitleShare(
                                   key: const Key('guide-list-share'),
                                   label: copy.share,
-                                  onPressed: () => unawaited(_share(title)),
+                                  onPressed: () =>
+                                      unawaited(_share(title, canonical)),
                                 ),
                               ],
                             ],
                           ),
                           if (showLatin)
                             Text(
-                              widget.name,
+                              canonical,
                               style: GuideType.latin(colors).copyWith(
                                 fontSize: 15,
                                 height: 1.3,
@@ -196,8 +208,8 @@ class _TaxonPageState extends State<TaxonPage> {
     );
   }
 
-  Future<void> _share(String title) async {
-    final name = widget.name.trim();
+  Future<void> _share(String title, String taxonName) async {
+    final name = taxonName.trim();
     if (name.isEmpty) return;
     final copy = GuideScope.of(context).copy;
     final url = widget.kind == 'family'
@@ -329,19 +341,31 @@ class _TitleShare extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = GuideColors.of(context);
-    return Tooltip(
-      message: label,
-      child: Material(
-        color: colors.cream,
-        shape: CircleBorder(side: BorderSide(color: colors.rule)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(Icons.ios_share, size: 20, color: colors.ink),
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkResponse(
+            onTap: onPressed,
+            radius: 24,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Ink(
+                  width: 38,
+                  height: 38,
+                  decoration: ShapeDecoration(
+                    color: colors.cream,
+                    shape: CircleBorder(side: BorderSide(color: colors.rule)),
+                  ),
+                  child: Icon(Icons.ios_share, size: 20, color: colors.ink),
+                ),
+              ),
+            ),
           ),
         ),
       ),

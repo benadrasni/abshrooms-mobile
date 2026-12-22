@@ -346,10 +346,28 @@ class Catalog {
   List<String> namesOf(String kind) =>
       kind == 'family' ? _families : _genera;
 
+  /// Canonical catalog spelling for a genus or family name, matched
+  /// case-insensitively, or null when the catalog has no species in it.
+  String? taxonName(String kind, String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return null;
+    final map = kind == 'family' ? _byFamily : _byGenus;
+    if (map.containsKey(trimmed)) return trimmed;
+    final wanted = trimmed.toLowerCase();
+    for (final known in map.keys) {
+      if (known.toLowerCase() == wanted) return known;
+    }
+    return null;
+  }
+
   int countOf(String kind, String name) => speciesIn(kind, name).length;
 
   List<Species> speciesIn(String kind, String name) {
-    return (kind == 'family' ? _byFamily[name] : _byGenus[name]) ?? const [];
+    final map = kind == 'family' ? _byFamily : _byGenus;
+    final exact = map[name];
+    if (exact != null) return exact;
+    final known = taxonName(kind, name);
+    return known == null ? const [] : (map[known] ?? const []);
   }
 
   /// Family name for [genus], or empty when unknown.
