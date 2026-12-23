@@ -5,8 +5,6 @@ import 'package:whats_that_mushroom/language.dart';
 
 /// British spellings of the American strings that say "color", "gray", or "favorite".
 const _enGB = {
-  'Narrow the catalog by the underside, where it grows, the cap color, and the season. It does not confirm a name, and it is not a guide to eating.':
-      'Narrow the catalog by the underside, where it grows, the cap colour, and the season. It does not confirm a name, and it is not a guide to eating.',
   'What color is the cap?': 'What colour is the cap?',
   'Color': 'Colour',
   'Any color': 'Any colour',
