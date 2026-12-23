@@ -182,18 +182,54 @@ void main() {
 
     await tester.pumpWidget(buildApp());
     expect(find.byType(SpeciesCell), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(CatalogMessage), findsNothing);
 
     repository
       ..data = catalog
       ..loading = false;
     await tester.pumpWidget(buildApp());
 
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('fly agaric family'), findsOneWidget);
     expect(find.text('Amanitaceae'), findsOneWidget);
     expect(find.byType(SpeciesCell), findsNWidgets(2));
   });
 
-  testWidgets('a taxon missing from the catalog shows an error instead of 0', (
+  testWidgets('a failed catalog load shows the catalog error and retry', (
+    tester,
+  ) async {
+    final repository = CatalogRepository()
+      ..loading = false
+      ..error = StateError('offline');
+    var retried = false;
+    await tester.pumpWidget(
+      GuideScope(
+        catalog: repository,
+        notebook: Notebook(),
+        settings: GuideSettings(),
+        reload: () async => retried = true,
+        selectTab: (_) {},
+        child: MaterialApp(
+          theme: guideTheme(Brightness.light),
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            DefaultMaterialLocalizations.delegate,
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          home: const TaxonPage(kind: 'family', name: 'Amanitaceae'),
+        ),
+      ),
+    );
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(CatalogMessage), findsOneWidget);
+    expect(find.text('The catalog could not be loaded.'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    expect(retried, isTrue);
+  });
+
+  testWidgets('a taxon missing from the catalog shows a not-found message', (
     tester,
   ) async {
     final month = DateTime.now().month;
@@ -207,7 +243,8 @@ void main() {
     expect(find.text('Back'), findsOneWidget);
     expect(find.byKey(const Key('guide-list-share')), findsNothing);
     expect(find.byType(SpeciesCell), findsNothing);
-    expect(find.text('The catalog could not be loaded.'), findsOneWidget);
+    expect(find.text('Nothing in the book by that name.'), findsOneWidget);
+    expect(find.text('The catalog could not be loaded.'), findsNothing);
   });
 }
 

@@ -65,16 +65,20 @@ class _TaxonPageState extends State<TaxonPage> {
               _BackButton(label: backLabel),
               Expanded(
                 child: catalog == null
-                    ? CatalogMessage(
-                        copy: copy,
-                        error: scope.catalog.error,
-                        onRetry: scope.reload,
-                      )
+                    ? (scope.catalog.loading
+                          ? const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : CatalogMessage(
+                              copy: copy,
+                              error: scope.catalog.error,
+                              onRetry: scope.reload,
+                            ))
                     : Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 24),
                           child: Text(
-                            copy.catalogError,
+                            copy.taxonNotFound,
                             textAlign: TextAlign.center,
                             style: GuideType.body(colors),
                           ),
